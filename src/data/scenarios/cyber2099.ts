@@ -181,7 +181,7 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         checkStat: 'WIL',
         difficulty: 60,
         outcomes: {
-          SUCCESS: { text: '巡邏艇的掃描被干擾面罩吃掉，你們全身而退。', resourceDelta: { CASH: 80, SAN: -6 } },
+          SUCCESS: { text: '巡邏艇的掃描被干擾面罩吃掉，你們全身而退。', resourceDelta: { CASH: 80, SAN: -6 }, addFlags: ['merc-contract'] },
           FAIL: { text: '面罩在檢查站失靈，罰款加扣留，晶片也被沒收一半。', resourceDelta: { CASH: -60, HP: -8, SAN: -6 } },
         },
       },
@@ -193,7 +193,7 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         difficulty: 62,
         outcomes: {
           CRIT: { text: '巡邏艇追到一半突然調頭——上頭來了「不要攔」的密令。你領全額加紅利。', resourceDelta: { CASH: 150, REP: 8 } },
-          SUCCESS: { text: '你們鑽進下水道死角，雨幕替你們擋了視線，貨全數送達。', resourceDelta: { CASH: 80, HP: -6 } },
+          SUCCESS: { text: '你們鑽進下水道死角，雨幕替你們擋了視線，貨全數送達。', resourceDelta: { CASH: 80, HP: -6 }, addFlags: ['merc-contract'] },
           FAIL: { text: '掃描鎖定你的義眼，你們棄貨逃生，還賠了鬼針一筆違約金。', resourceDelta: { CASH: -90, HP: -10 } },
         },
       },
@@ -204,7 +204,7 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         checkStat: 'DEC',
         difficulty: 63,
         outcomes: {
-          SUCCESS: { text: '你留下一顆樣本，回程賣給華擎密斯的對手，賺了兩份錢。', resourceDelta: { CASH: 130, SAN: -10 } },
+          SUCCESS: { text: '你留下一顆樣本，回程賣給華擎密斯的對手，賺了兩份錢。', resourceDelta: { CASH: 130, SAN: -10 }, addFlags: ['merc-contract'] },
           FAIL: { text: '晶片有生物辨識鎖，你剛拆開它就尖叫——鬼針聽見了。', resourceDelta: { HP: -14, REP: -10 } },
         },
       },
@@ -829,6 +829,7 @@ export const CYBER_2099_EVENTS: EventCard[] = [
     scenarioId: 'cyber-2099',
     title: '黑蓮會的歃血宴',
     category: 'RELATIONSHIP',
+    requiredFlags: ['merc-contract'],
     palaceAffinity: ['僕役宮', '兄弟宮'],
     body: '黑蓮會「請」你赴歃血宴：入會的話，九龍所有黑市生意都派單給你占卜，月入三百萬信用點；不入會，盞裡的酒就是最後通牒——懂規矩的九龍人，都知道杯底有什麼。',
     choices: [

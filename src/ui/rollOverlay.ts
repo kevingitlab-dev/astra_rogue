@@ -1,5 +1,8 @@
 import type { GameState, OutcomeTier, ResourceKey } from '../types/game';
 import { playCrit, playFail, playRollTick } from '../audio/synthSfx';
+import { getRelic } from '../data/relics';
+import { buildRelicCard } from './relicPopover';
+import { icon } from './icons';
 
 const TIER_TEXT: Record<OutcomeTier, string> = {
   CRIT: '大成功！',
@@ -29,10 +32,10 @@ export function playRollOverlay(state: GameState, onContinue: () => void): void 
   disc.className = 'roll-disc';
   const inner = document.createElement('div');
   inner.className = 'roll-disc-inner';
-  const star = document.createElement('div');
-  star.className = 'roll-disc-star';
-  star.textContent = '✦';
-  inner.appendChild(star);
+  const starWrap = document.createElement('span');
+  starWrap.className = 'roll-disc-star';
+  starWrap.appendChild(icon('star', 48));
+  inner.appendChild(starWrap);
   disc.appendChild(inner);
   overlay.appendChild(disc);
 
@@ -96,10 +99,22 @@ export function playRollOverlay(state: GameState, onContinue: () => void): void 
       panel.appendChild(row);
     }
 
-    if (res.outcome.addRelicId || res.outcome.awakenKarma) {
+    if (res.outcome.addRelicId) {
+      const relic = getRelic(res.outcome.addRelicId);
+      if (relic) {
+        const grant = document.createElement('div');
+        grant.className = 'roll-relic-grant';
+        grant.appendChild(buildRelicCard(relic, { compact: true }));
+        panel.appendChild(grant);
+      }
+    }
+    if (res.outcome.awakenKarma) {
       const awaken = document.createElement('div');
       awaken.className = 'roll-awaken';
-      awaken.textContent = res.outcome.awakenKarma ? '☉ 化忌覺醒！命運的劇本正在改寫…' : '✦ 獲得遺物！';
+      awaken.appendChild(icon('karmaWheel', 18));
+      const awakenText = document.createElement('span');
+      awakenText.textContent = '化忌覺醒！命運的劇本正在改寫……';
+      awaken.appendChild(awakenText);
       panel.appendChild(awaken);
     }
 

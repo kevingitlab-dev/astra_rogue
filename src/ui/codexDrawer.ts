@@ -3,6 +3,7 @@ import { ENDINGS } from '../data/endings';
 import { RELICS } from '../data/relics';
 import { loadCodex, exportCodexJson, importCodexJson, softDeleteSave, restoreSoftDeletedSave, purgeTrash } from '../engine/storage';
 import { showToast } from './toast';
+import { icon, withIcon } from './icons';
 
 export interface CodexDrawerCallbacks {
   onSaveDeleted: () => void;
@@ -41,9 +42,10 @@ export function openCodexDrawer(callbacks: CodexDrawerCallbacks): () => void {
 
   const header = el('div', 'drawer-header');
   header.appendChild(el('h2', undefined, '命運圖鑑'));
-  const close = el('button', 'drawer-close', '×');
+  const close = el('button', 'drawer-close');
   close.type = 'button';
   close.setAttribute('aria-label', '關閉');
+  close.appendChild(icon('close', 24));
   header.appendChild(close);
   drawer.appendChild(header);
 
@@ -78,7 +80,7 @@ export function openCodexDrawer(callbacks: CodexDrawerCallbacks): () => void {
   for (const relic of RELICS) {
     const unlocked = unlockedRelics.has(relic.id);
     const item = el('div', `codex-item relic-item ${unlocked ? 'unlocked' : 'locked'} rarity-${relic.rarity.toLowerCase()}`);
-    const icon = el('div', 'codex-relic-icon', unlocked ? relic.icon : '❔');
+    const icon = el('div', 'codex-relic-icon', unlocked ? relic.icon : '?');
     const info = el('div', 'codex-info');
     info.append(
       el('div', 'codex-title', unlocked ? relic.name : '？？？？？'),
@@ -91,13 +93,15 @@ export function openCodexDrawer(callbacks: CodexDrawerCallbacks): () => void {
   const backupPanel = el('div', 'drawer-panel');
   backupPanel.style.display = 'none';
   const backupText = el('p', 'backup-desc', '命運圖鑑僅存於此裝置的 localStorage。匯出 JSON 可備份或轉移到其他瀏覽器；匯入時會與現有紀錄合併（聯集），不會覆蓋。');
-  const exportBtn = el('button', 'btn btn-primary', '⬇ 匯出圖鑑備份（JSON）');
+  const exportBtn = el('button', 'btn btn-primary');
+  withIcon(exportBtn, 'download', '匯出圖鑑備份（JSON）');
   exportBtn.type = 'button';
   exportBtn.addEventListener('click', () => {
     downloadText('astra-rogue-codex-backup.json', exportCodexJson());
     showToast('備份已下載。', { variant: 'success' });
   });
-  const importLabel = el('label', 'btn btn-ghost import-label', '⬆ 匯入圖鑑備份');
+  const importLabel = el('label', 'btn btn-ghost import-label');
+  withIcon(importLabel, 'scroll', '匯入圖鑑備份');
   const importInput = document.createElement('input');
   importInput.type = 'file';
   importInput.accept = 'application/json,.json';
@@ -166,6 +170,7 @@ export function openCodexDrawer(callbacks: CodexDrawerCallbacks): () => void {
 
   overlay.appendChild(drawer);
   document.body.appendChild(overlay);
+  document.body.classList.add('no-scroll');
   requestAnimationFrame(() => overlay.classList.add('open'));
 
   let closed = false;
@@ -173,6 +178,7 @@ export function openCodexDrawer(callbacks: CodexDrawerCallbacks): () => void {
     if (closed) return;
     closed = true;
     overlay.classList.remove('open');
+    document.body.classList.remove('no-scroll');
     window.setTimeout(() => overlay.remove(), 260);
     document.removeEventListener('keydown', onKey);
   }

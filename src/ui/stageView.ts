@@ -1,7 +1,10 @@
 import type { EventChoice, GameState, ResourceKey, StatKey } from '../types/game';
-import { EVENTS_PER_YEAR, TOTAL_YEARS } from '../engine/gameEngine';
+import { EVENTS_PER_YEAR, TOTAL_YEARS, getEffectiveStats, explainRate, STAT_LABEL } from '../engine/gameEngine';
 import { getRelic } from '../data/relics';
 import { playCardFlip } from '../audio/synthSfx';
+import { icon, withIcon, type IconName } from './icons';
+import { openRelicPopover } from './relicPopover';
+import { showToast } from './toast';
 
 export interface StageCallbacks {
   onBeginYear: () => void;
@@ -18,9 +21,13 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, t
   return node;
 }
 
-const CATEGORY_LABEL: Record<string, string> = {
-  CAREER: '事業線', WEALTH: '財富線', RELATIONSHIP: '人和線',
-  HEALTH: '身心線', KARMA_TRIAL: '化忌試煉', BLACK_SWAN: '黑天鵝'
+const CATEGORY_META: Record<string, { label: string; iconName: IconName; tone: string }> = {
+  CAREER: { label: '事業線', iconName: 'briefcase', tone: 'cat-career' },
+  WEALTH: { label: '財富線', iconName: 'cash', tone: 'cat-wealth' },
+  RELATIONSHIP: { label: '人和線', iconName: 'people', tone: 'cat-relationship' },
+  HEALTH: { label: '身心線', iconName: 'heart', tone: 'cat-health' },
+  KARMA_TRIAL: { label: '化忌試煉', iconName: 'karmaWheel', tone: 'cat-karma' },
+  BLACK_SWAN: { label: '黑天鵝', iconName: 'feather', tone: 'cat-swan' }
 };
 
 const STYLE_CLASS: Record<string, string> = {
@@ -28,22 +35,41 @@ const STYLE_CLASS: Record<string, string> = {
   '人情': 'style-people', '硬剛': 'style-hard', '秘策': 'style-secret'
 };
 
-function statChip(label: string, value: number, tone: string): HTMLSpanElement {
-  const chip = el('span', `hud-chip ${tone}`);
-  chip.append(el('span', 'hud-chip-label', label), el('span', 'hud-chip-value', String(Math.round(value))));
+const RESOURCE_META: Record<ResourceKey, { iconName: IconName; label: string; zero: string }> = {
+  CASH: { iconName: 'cash', label: '資金', zero: '資金歸零兩年將破產結算（連兩年 CASH < -100 直接出局）。' },
+  HP: { iconName: 'heart', label: '健康', zero: '健康歸零即倒下——「過勞 VIP 病房常客」提前落幕。' },
+  SAN: { iconName: 'brain', label: '心智', zero: '心智歸零即崩潰——「社畜燃盡・原地躺平」提前落幕。' },
+  REP: { iconName: 'megaphone', label: '聲望', zero: '聲望歸零不會死亡，但你將再無人為你背書——結局評級大打折扣。' }
+};
+
+function signed(n: number): string {
+  return n >= 0 ? `+${n}` : String(n);
+}
+
+function statChip(key: StatKey, breakdown: { base: number; relicBonus: number; yearBonus: number; total: number; mirrored: boolean }): HTMLSpanElement {
+  const chip = el('span', `hud-chip stat-${key.toLowerCase()}`);
+  const delta = breakdown.total - breakdown.base;
+  chip.title = `${STAT_LABEL[key]}：基礎 ${breakdown.base}・流年 ${signed(breakdown.yearBonus)}・遺物 ${signed(breakdown.relicBonus)}${breakdown.mirrored ? '・鏡像適應 ×0.8' : ''}＝ ${breakdown.total}`;
+  chip.appendChild(el('span', 'hud-chip-label', STAT_LABEL[key]));
+  chip.appendChild(el('span', 'hud-chip-value', String(Math.round(breakdown.total))));
+  if (delta !== 0) {
+    chip.appendChild(el('span', `hud-chip-delta ${delta > 0 ? 'delta-up' : 'delta-down'}`, `(${signed(delta)})`));
+  }
   return chip;
 }
 
-function resourceChip(icon: string, label: string, value: number, unit: string, key: ResourceKey): HTMLSpanElement {
-  const chip = el('span', `resource-chip res-${key.toLowerCase()}`);
-  chip.title = label;
-  const v = Math.round(value);
-  chip.append(el('span', 'resource-icon', icon), el('span', 'resource-value', `${v}${key === 'CASH' ? unit : ''}`));
-  if (v < 0) chip.classList.add('resource-negative');
+function resourceChip(key: ResourceKey, value: number, unit: string): HTMLButtonElement {
+  const meta = RESOURCE_META[key];
+  const chip = el('button', `resource-chip res-${key.toLowerCase()}`);
+  chip.type = 'button';
+  chip.title = meta.zero;
+  chip.append(icon(meta.iconName, 17), el('span', 'resource-label', meta.label), el('span', 'resource-value', `${Math.round(value)}${key === 'CASH' ? unit : ''}`));
+  if (Math.round(value) < 0) chip.classList.add('resource-negative');
+  chip.addEventListener('click', () => showToast(meta.zero, { variant: 'info', durationMs: 5000 }));
   return chip;
 }
 
-function renderHud(hud: HTMLElement, state: GameState, callbacks: StageCallbacks): void {
+function renderHud(hud: HTMLElement, state: GameState): void {
   const hs = state.currentHoroscope;
 
   // 年份與干支
@@ -69,48 +95,40 @@ function renderHud(hud: HTMLElement, state: GameState, callbacks: StageCallbacks
   }
   horo.title = hs.yearModifierText;
 
-  // 五維 + 資源
+  // 五維（顯示有效值＝面板＋流年＋遺物）
+  const effective = getEffectiveStats(state);
   const stats = el('div', 'hud-stats');
-  ([['DEC', '決斷'], ['FIN', '財經'], ['SOC', '社交'], ['WIL', '意志'], ['LUK', '氣運']] as Array<[StatKey, string]>)
-    .forEach(([key, label]) => stats.appendChild(statChip(label, state.stats[key], `stat-${key.toLowerCase()}`)));
+  (['DEC', 'FIN', 'SOC', 'WIL', 'LUK'] as StatKey[]).forEach(key => stats.appendChild(statChip(key, effective[key])));
 
   const resources = el('div', 'hud-resources');
-  resources.appendChild(resourceChip('💰', '現金', state.resources.CASH, state.currencyUnit, 'CASH'));
-  resources.appendChild(resourceChip('❤️', '血量', state.resources.HP, '', 'HP'));
-  resources.appendChild(resourceChip('🧠', '心智', state.resources.SAN, '', 'SAN'));
-  resources.appendChild(resourceChip('📣', '聲望', state.resources.REP, '', 'REP'));
+  resources.appendChild(resourceChip('CASH', state.resources.CASH, state.currencyUnit));
+  resources.appendChild(resourceChip('HP', state.resources.HP, ''));
+  resources.appendChild(resourceChip('SAN', state.resources.SAN, ''));
+  resources.appendChild(resourceChip('REP', state.resources.REP, ''));
 
-  // 進度與按鈕
+  // 本年進度圓點
   const right = el('div', 'hud-right');
   const dots = el('div', 'year-dots');
   dots.setAttribute('aria-label', '本年進度');
   for (let i = 0; i < EVENTS_PER_YEAR; i++) {
-    const dot = el('span', `year-dot${i < state.eventsCompletedThisYear ? ' filled' : ''}`);
-    dots.appendChild(dot);
+    dots.appendChild(el('span', `year-dot${i < state.eventsCompletedThisYear ? ' filled' : ''}`));
   }
-  const reroll = el('button', 'btn btn-ghost btn-icon', `✦ 重抽 ×${state.rerollsLeft}`);
-  reroll.type = 'button';
-  reroll.disabled = state.rerollsLeft <= 0;
-  reroll.addEventListener('click', callbacks.onReroll);
-  const codex = el('button', 'btn btn-ghost btn-icon', '☰ 命運圖鑑');
-  codex.type = 'button';
-  codex.addEventListener('click', callbacks.onOpenCodex);
-  right.append(dots, reroll, codex);
+  right.appendChild(dots);
 
   hud.append(yearBlock, horo, stats, resources, right);
 
-  // 覺醒徽章與遺物列
   if (state.karmaAwakened) {
-    const awaken = el('div', 'karma-awaken-badge', '☉ 化忌已覺醒 — 命運之手開始鬆動');
-    hud.appendChild(awaken);
+    hud.appendChild(el('div', 'karma-awaken-badge', '化忌已覺醒 — 命運之手開始鬆動'));
   }
   if (state.relicIds.length > 0) {
     const relicRow = el('div', 'relic-row');
     for (const id of state.relicIds) {
       const relic = getRelic(id);
       if (!relic) continue;
-      const chip = el('span', `relic-chip rarity-${relic.rarity.toLowerCase()}`, `${relic.icon} ${relic.name}`);
-      chip.title = relic.description;
+      const chip = el('button', `relic-chip relic-chip-btn rarity-${relic.rarity.toLowerCase()}`, `${relic.icon} ${relic.name}`);
+      chip.type = 'button';
+      chip.setAttribute('aria-label', `查看遺物：${relic.name}`);
+      chip.addEventListener('click', () => openRelicPopover(id, chip));
       relicRow.appendChild(chip);
     }
     hud.appendChild(relicRow);
@@ -128,8 +146,7 @@ function renderYearIntro(section: HTMLElement, state: GameState, callbacks: Stag
   if (mods.length > 0) {
     const modRow = el('div', 'year-intro-mods');
     for (const [key, value] of mods) {
-      const chip = el('span', `mod-chip ${value >= 0 ? 'mod-up' : 'mod-down'}`, `${key} ${value >= 0 ? '+' : ''}${value}`);
-      modRow.appendChild(chip);
+      modRow.appendChild(el('span', `mod-chip ${value >= 0 ? 'mod-up' : 'mod-down'}`, `${STAT_LABEL[key]} ${value >= 0 ? '+' : ''}${value}`));
     }
     card.appendChild(modRow);
   }
@@ -141,6 +158,24 @@ function renderYearIntro(section: HTMLElement, state: GameState, callbacks: Stag
   section.appendChild(card);
 }
 
+function winRateClass(rate: number): string {
+  if (rate >= 70) return 'rate-high';
+  if (rate >= 45) return 'rate-mid';
+  return 'rate-low';
+}
+
+function rateBreakdownText(state: GameState, choice: EventChoice): string {
+  const d = explainRate(state, choice);
+  if (!d || !choice.checkStat) return '確定結果';
+  const eff = getEffectiveStats(state)[choice.checkStat];
+  const pieces = [`面板 ${eff.base}`];
+  if (eff.yearBonus) pieces.push(`流年 ${signed(eff.yearBonus)}`);
+  if (eff.relicBonus) pieces.push(`遺物 ${signed(eff.relicBonus)}`);
+  if (eff.mirrored) pieces.push('鏡像適應 ×0.8');
+  const trait = d.traitPart ? `＋天賦 ${d.traitPart}` : '';
+  return `有效${STAT_LABEL[choice.checkStat]} ${d.effStat}（${pieces.join('・')}）→ 60 ${signed(d.statPart)}${trait} ＝ 勝率 ${d.successRate}%`;
+}
+
 function renderEventCard(section: HTMLElement, state: GameState, aiEnabled: boolean, callbacks: StageCallbacks): void {
   const event = state.currentEvent;
   if (!event) {
@@ -148,9 +183,31 @@ function renderEventCard(section: HTMLElement, state: GameState, aiEnabled: bool
     return;
   }
 
+  const meta = CATEGORY_META[event.category] ?? { label: '命運抉擇', iconName: 'scroll' as IconName, tone: 'cat-daily' };
+
+  // 操作列（重抽天機移到這裡，保持頂欄單排清爽）
+  const actions = el('div', 'stage-actions');
+  const reroll = el('button', 'btn btn-ghost btn-icon reroll-btn', '');
+  reroll.type = 'button';
+  reroll.disabled = state.rerollsLeft <= 0;
+  reroll.title = state.rerollsLeft > 0 ? '消耗 1 次重抽天機，重新抽取事件' : '本局重抽次數已用盡';
+  withIcon(reroll, 'reroll', `重抽天機 ×${state.rerollsLeft}`, 17);
+  reroll.addEventListener('click', callbacks.onReroll);
+  actions.appendChild(reroll);
+  section.appendChild(actions);
+
   const card = el('article', `event-card category-${event.category.toLowerCase().replace('_', '-')}`);
+
+  // 分類情境插圖（純 CSS 漸層＋SVG 紋章，無外部圖片）
+  const art = el('div', `event-art ${meta.tone}`);
+  art.setAttribute('aria-hidden', 'true');
+  art.appendChild(icon(meta.iconName, 84));
+  card.appendChild(art);
+
   const cardHead = el('div', 'event-head');
-  cardHead.appendChild(el('span', 'event-category', CATEGORY_LABEL[event.category] ?? event.category));
+  const catBadge = el('span', 'event-category');
+  catBadge.append(icon(meta.iconName, 14), el('span', undefined, meta.label));
+  cardHead.appendChild(catBadge);
   if (event.category === 'KARMA_TRIAL') cardHead.appendChild(el('span', 'trial-badge', '生年化忌的試煉'));
   card.appendChild(cardHead);
   card.appendChild(el('h2', 'event-title', event.title));
@@ -169,14 +226,21 @@ function renderEventCard(section: HTMLElement, state: GameState, aiEnabled: bool
     const top = el('div', 'choice-top');
     top.append(el('span', 'choice-style', choice.styleTag), el('span', 'choice-label', choice.label));
     btn.appendChild(top);
-    const meta = el('div', 'choice-meta');
+    const metaRow = el('div', 'choice-meta');
     if (choice.checkStat) {
-      meta.appendChild(el('span', 'choice-stat', `檢定 ${choice.checkStat}・難度 ${choice.difficulty ?? 60}`));
+      metaRow.appendChild(el('span', 'choice-stat', `檢定 ${STAT_LABEL[choice.checkStat]}・難度 ${choice.difficulty ?? 60}`));
+      const rate = explainRate(state, choice);
+      if (rate) {
+        metaRow.appendChild(el('span', `choice-rate ${winRateClass(rate.successRate)}`, `勝率 ${rate.successRate}%`));
+      }
     } else {
-      meta.appendChild(el('span', 'choice-stat choice-certain', '確定結果'));
+      metaRow.appendChild(el('span', 'choice-stat choice-certain', '確定結果'));
     }
-    if (hidden) meta.appendChild(el('span', 'choice-relic-tag', '✦ 遺物加持'));
-    btn.appendChild(meta);
+    if (hidden) metaRow.appendChild(el('span', 'choice-relic-tag', '遺物加持'));
+    btn.appendChild(metaRow);
+    if (choice.checkStat) {
+      btn.appendChild(el('div', 'choice-rate-breakdown', rateBreakdownText(state, choice)));
+    }
     btn.addEventListener('click', () => { playCardFlip(); callbacks.onChoice(choice); });
     choiceList.appendChild(btn);
   }
@@ -184,7 +248,7 @@ function renderEventCard(section: HTMLElement, state: GameState, aiEnabled: bool
 
   if (aiEnabled) {
     const free = el('div', 'free-action');
-    free.appendChild(el('label', 'field-label', '✦ 自由破格行動（AI 說書人即時裁判）'));
+    free.appendChild(el('label', 'field-label', '自由破格行動（AI 說書人即時裁判）'));
     const input = document.createElement('input');
     input.type = 'text';
     input.className = 'text-input free-action-input';
@@ -209,7 +273,7 @@ export function renderStage(container: HTMLElement, state: GameState, aiEnabled:
   container.replaceChildren();
 
   const hud = el('header', 'hud');
-  renderHud(hud, state, callbacks);
+  renderHud(hud, state);
   container.appendChild(hud);
 
   const section = el('section', 'stage-body');

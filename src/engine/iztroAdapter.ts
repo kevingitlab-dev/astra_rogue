@@ -297,22 +297,21 @@ export function buildYearHoroscope(input: PlayerBirthInput, year: number): YearH
   const statModifiers: YearHoroscopeContext['statModifiers'] = {};
   const mod = (k: StatKey, v: number) => { statModifiers[k] = (statModifiers[k] ?? 0) + v; };
 
-  if (['財帛宮', '田宅宮', '官祿宮'].includes(luPalace)) { mod('FIN', 8); mod('LUK', 8); } else { mod('LUK', 6); }
-  if (['官祿宮', '命宮', '遷移宮'].includes(quanPalace)) { mod('DEC', 8); } else { mod('DEC', 4); }
-  if (['遷移宮', '僕役宮', '官祿宮'].includes(kePalace)) { mod('SOC', 8); } else { mod('SOC', 4); }
-  if (['財帛宮', '田宅宮'].includes(jiPalace)) { mod('FIN', -6); mod('LUK', -6); }
-  else if (['疾厄宮', '福德宮'].includes(jiPalace)) { mod('WIL', -6); }
-  else if (['僕役宮', '夫妻宮'].includes(jiPalace)) { mod('SOC', -6); }
-  else { mod('LUK', -6); }
+  // Single Source of Truth：所有流年修正先以 parts 描述，敘述與膠囊皆由此生成
+  const parts: Array<{ key: StatKey; value: number; source: string }> = [];
+  const apply = (key: StatKey, value: number, source: string) => { mod(key, value); parts.push({ key, value, source }); };
 
-  const luDesc = ['財帛宮', '田宅宮', '官祿宮'].includes(luPalace) ? '財官兩旺（FIN+8／LUK+8）' : '小有進帳（LUK+6）';
-  const jiDesc = ['財帛宮', '田宅宮'].includes(jiPalace) ? '財帛田宅受損（FIN-6／LUK-6）'
-    : ['疾厄宮', '福德宮'].includes(jiPalace) ? '身心損耗（WIL-6）'
-    : ['僕役宮', '夫妻宮'].includes(jiPalace) ? '人和不寧（SOC-6）'
-    : '運勢受阻（LUK-6）';
-  const yearModifierText =
-    `${stemBranch}年｜流祿${luStarY}入${luPalace}・${luDesc}；流權${quanStarY}入${quanPalace}；` +
-    `流科${keStarY}入${kePalace}；流忌${jiStarY}入${jiPalace}・${jiDesc}`;
+  if (['財帛宮', '田宅宮', '官祿宮'].includes(luPalace)) { apply('FIN', 8, `流祿${luStarY}入${luPalace}・財官兩旺`); apply('LUK', 8, `流祿${luStarY}入${luPalace}`); } else { apply('LUK', 6, `流祿${luStarY}入${luPalace}・小有進帳`); }
+  if (['官祿宮', '命宮', '遷移宮'].includes(quanPalace)) { apply('DEC', 8, `流權${quanStarY}入${quanPalace}・掌權定斷`); } else { apply('DEC', 4, `流權${quanStarY}入${quanPalace}`); }
+  if (['遷移宮', '僕役宮', '官祿宮'].includes(kePalace)) { apply('SOC', 8, `流科${keStarY}入${kePalace}・名揚人和`); } else { apply('SOC', 4, `流科${keStarY}入${kePalace}`); }
+  if (['財帛宮', '田宅宮'].includes(jiPalace)) { apply('FIN', -6, `流忌${jiStarY}入${jiPalace}・財帛田宅受損`); apply('LUK', -6, `流忌${jiStarY}入${jiPalace}`); }
+  else if (['疾厄宮', '福德宮'].includes(jiPalace)) { apply('WIL', -6, `流忌${jiStarY}入${jiPalace}・身心損耗`); }
+  else if (['僕役宮', '夫妻宮'].includes(jiPalace)) { apply('SOC', -6, `流忌${jiStarY}入${jiPalace}・人和不寧`); }
+  else { apply('LUK', -6, `流忌${jiStarY}入${jiPalace}・運勢受阻`); }
+
+  const yearModifierText = parts
+    .map(p => `${p.source}（${p.key}${p.value >= 0 ? '+' : ''}${p.value}）`)
+    .join('；');
 
   return {
     year,

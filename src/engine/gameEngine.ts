@@ -237,7 +237,78 @@ export function addRelic(state: GameState, relicId: string): boolean {
   return true;
 }
 
-/** 每年年初結算：遺物年度效果 + ORDER_DIVIDEND 被動分紅。 */
+/** 本次（最近一次）createNewGame / advanceYear 觸發的遺物年度收益筆記，供流年橫幅顯示。 */
+export let lastAnnualNotes: string[] = [];
+
+const STAT_LABEL_ZH: Record<StatKey, string> = { DEC: '決斷', FIN: '財經', SOC: '社交', WIL: '意志', LUK: '氣運' };
+export const STAT_LABEL = STAT_LABEL_ZH;
+
+export interface EffectiveStatBreakdown {
+  base: number;
+  relicBonus: number;
+  yearBonus: number;
+  total: number;
+  mirrored: boolean;
+}
+
+/** 統一有效屬性拆解（HUD／過場卡／檢定／勝率預覽共用同一來源）。 */
+export function getEffectiveStats(state: GameState): Record<StatKey, EffectiveStatBreakdown> {
+  const rawOf = (k: StatKey) => state.stats[k]
+    + (state.currentHoroscope.statModifiers[k] ?? 0)
+    + sumRelicStatBonus(state, k);
+  const maxRaw = Math.max(...STAT_KEYS.map(rawOf));
+  const out = {} as Record<StatKey, EffectiveStatBreakdown>;
+  for (const k of STAT_KEYS) {
+    const base = state.stats[k];
+    const yearBonus = state.currentHoroscope.statModifiers[k] ?? 0;
+    const relicBonus = sumRelicStatBonus(state, k);
+    const raw = base + yearBonus + relicBonus;
+    const mirrored = state.profile.natalTrait.effectKey === 'MIRROR_ADAPT' && raw < 65;
+    out[k] = { base, relicBonus, yearBonus, total: mirrored ? Math.round(maxRaw * 0.8) : raw, mirrored };
+  }
+  return out;
+}
+
+/** 勝率拆解：預覽必須與實際擲骰公式一致。 */
+export interface RateBreakdown {
+  difficulty: number;
+  effStat: number;
+  baseRate: number;
+  statPart: number;
+  traitPart: number;
+  successRate: number;
+}
+
+export function explainRate(state: GameState, choice: EventChoice): RateBreakdown | null {
+  if (!choice.checkStat) return null;
+  const difficulty = choice.difficulty ?? 60;
+  const effStat = effectiveStat(state, choice.checkStat);
+  const statPart = (effStat - difficulty) * 0.8;
+  const traitPart = state.profile.natalTrait.effectKey === 'STAGE_CHARISMA' && (choice.styleTag === '人情' || choice.styleTag === '巧思') ? 12 : 0;
+  const successRate = computeSuccessRate(state, choice);
+  return { difficulty, effStat, baseRate: 60, statPart: Math.round(statPart * 10) / 10, traitPart, successRate };
+}
+
+/** 遺物三選一草案：第 3／7 年底，依稀有度加權抽 3 件未擁有且非覺醒遺物。 */
+export function rollRelicDraft(state: GameState, count = 3): Relic[] {
+  const pool = RELICS.filter(r => r.rarity !== 'AWAKENED' && !state.relicIds.includes(r.id));
+  const weightOf = (r: Relic) => (r.rarity === 'COMMON' ? 45 : r.rarity === 'RARE' ? 40 : 15);
+  const picked: Relic[] = [];
+  const remaining = [...pool];
+  while (picked.length < count && remaining.length > 0) {
+    const total = remaining.reduce((s, r) => s + weightOf(r), 0);
+    let roll = Math.random() * total;
+    let idx = remaining.length - 1;
+    for (let i = 0; i < remaining.length; i++) {
+      roll -= weightOf(remaining[i]);
+      if (roll <= 0) { idx = i; break; }
+    }
+    picked.push(remaining[idx]);
+    remaining.splice(idx, 1);
+  }
+  return picked;
+}
+
 export function applyAnnualEffects(state: GameState): string[] {
   const notes: string[] = [];
   for (const id of [...state.relicIds]) {
@@ -283,10 +354,16 @@ export function drawNextEvent(state: GameState, excludeIds: string[] = []): Even
   let candidates = scenarioEvents(state).filter(e => {
     if (excludeIds.includes(e.id)) return false;
     if (e.once && state.seenEventIds.includes(e.id)) return false;
-    if (yIdx < (e.minYearIndex ?? 0) || yIdx > (e.maxYearIndex ?? TOTAL_YEARS - 1)) return false;
+    if (e.minYearIndex !== undefined && yIdx < e.minYearIndex) return false;
+    if (e.maxYearIndex !== undefined && yIdx > e.maxYearIndex) return false;
     if (e.requiredFlags && !e.requiredFlags.every(f => state.flags.includes(f))) return false;
+    if (e.forbiddenFlags && e.forbiddenFlags.some(f => state.flags.includes(f))) return false;
     return true;
   });
+
+  // 單局不重複：優先從未見過的牌抽；池抽空才放寬（優先抽最久未見者）
+  const unseen = candidates.filter(e => !state.seenEventIds.includes(e.id));
+  if (unseen.length > 0) candidates = unseen;
 
   // 化忌試煉保底：第 5–8 年（index 4..7）且尚未覺醒、尚未抽過化忌試煉 → 本年第 1 事件強制抽試煉
   const trialSeen = state.seenEventIds.some(id => scenarioEvents(state).find(e => e.id === id)?.category === 'KARMA_TRIAL');
@@ -315,8 +392,15 @@ export function drawNextEvent(state: GameState, excludeIds: string[] = []): Even
 /** 重抽當前事件（消耗 1 次重抽次數）。 */
 export function rerollCurrentEvent(state: GameState): boolean {
   if (state.rerollsLeft <= 0 || !state.currentEvent) return false;
-  const next = drawNextEvent(state, [state.currentEvent.id]);
-  if (!next) return false;
+  // 重抽不得與當下被換掉的卡或本局已見過的卡重複；真抽空才放寬
+  const next = drawNextEvent(state, [state.currentEvent.id, ...state.seenEventIds]);
+  if (!next) {
+    const fallback = drawNextEvent(state, [state.currentEvent.id]);
+    if (!fallback) return false;
+    state.rerollsLeft -= 1;
+    state.currentEvent = fallback;
+    return true;
+  }
   state.rerollsLeft -= 1;
   state.currentEvent = next;
   return true;
@@ -354,7 +438,7 @@ export function createNewGame(input: PlayerBirthInput, scenarioId: ScenarioId): 
     historyResources: [{ year: cfg.startYear, CASH: resources.CASH, HP: resources.HP, SAN: resources.SAN, REP: resources.REP }],
     chronicle: []
   };
-  applyAnnualEffects(state);
+  lastAnnualNotes = applyAnnualEffects(state);
   return state;
 }
 
@@ -462,7 +546,7 @@ export function advanceYear(state: GameState): YearAdvanceResult {
     SAN: state.resources.SAN,
     REP: state.resources.REP
   });
-  applyAnnualEffects(state);
+  lastAnnualNotes = applyAnnualEffects(state);
   state.phase = 'YEAR_INTRO';
   return 'ADVANCED';
 }

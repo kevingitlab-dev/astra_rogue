@@ -7,7 +7,7 @@ export const RELICS: Relic[] = [
     name: '緊急備用金帳戶',
     icon: '🏦',
     rarity: 'COMMON',
-    description: '年度 SAN +3；單次負向 CASH 減傷 15%（CASH_SHIELD）。',
+    description: '年度 SAN +3；單次負向 CASH 減傷 15%。',
     annualEffects: { SAN: 3 },
     specialTag: 'CASH_SHIELD'
   },
@@ -59,7 +59,7 @@ export const RELICS: Relic[] = [
     name: '魔鬼細節合約範本',
     icon: '📜',
     rarity: 'RARE',
-    description: 'FIN +8；免疫合夥與財務陷阱類翻車（IMMUNE_BETRAYAL）。',
+    description: 'FIN +8；免疫合夥與財務陷阱類翻車。',
     statBonuses: { FIN: 8 },
     specialTag: 'IMMUNE_BETRAYAL'
   },
@@ -106,7 +106,7 @@ export const RELICS: Relic[] = [
     name: '黑粉免疫體質',
     icon: '🛡️',
     rarity: 'RARE',
-    description: 'WIL +10；負向 SAN 減傷 30%（SAN_RECOVERY）。',
+    description: 'WIL +10；負向 SAN 減傷 30%。',
     statBonuses: { WIL: 10 },
     specialTag: 'SAN_RECOVERY'
   },
@@ -115,7 +115,7 @@ export const RELICS: Relic[] = [
     name: '天機星盤羅盤',
     icon: '🧭',
     rarity: 'EPIC',
-    description: 'LUK +12；每局額外 +2 次重抽天機（EXTRA_REROLL）。',
+    description: 'LUK +12；每局額外 +2 次重抽天機。',
     statBonuses: { LUK: 12 },
     specialTag: 'EXTRA_REROLL'
   },
@@ -132,7 +132,7 @@ export const RELICS: Relic[] = [
     name: '新創早期天使股',
     icon: '🚀',
     rarity: 'EPIC',
-    description: 'FIN +8、LUK +8；大成功機率 +8%（CRIT_BOOST）。',
+    description: 'FIN +8、LUK +8；大成功機率 +8%。',
     statBonuses: { FIN: 8, LUK: 8 },
     specialTag: 'CRIT_BOOST'
   },
@@ -150,7 +150,7 @@ export const RELICS: Relic[] = [
     name: '【覺醒】識人慧眼',
     icon: '👁️',
     rarity: 'AWAKENED',
-    description: '化忌覺醒專屬：SOC +12、WIL +10；IMMUNE_BETRAYAL＋KARMA_AWAKENED。',
+    description: '化忌覺醒專屬：SOC +12、WIL +10；免疫合夥與財務背叛；化忌覺醒共鳴。',
     statBonuses: { SOC: 12, WIL: 10 },
     specialTag: 'IMMUNE_BETRAYAL'
   },
@@ -159,7 +159,7 @@ export const RELICS: Relic[] = [
     name: '【覺醒】定海金庫',
     icon: '🏛️',
     rarity: 'AWAKENED',
-    description: '化忌覺醒專屬：FIN +15、DEC +8；年度 CASH +35＋KARMA_AWAKENED。',
+    description: '化忌覺醒專屬：FIN +15、DEC +8；年度 CASH +35；化忌覺醒共鳴。',
     statBonuses: { FIN: 15, DEC: 8 },
     annualEffects: { CASH: 35 },
     specialTag: 'KARMA_AWAKENED'
@@ -169,7 +169,7 @@ export const RELICS: Relic[] = [
     name: '【覺醒】破局王冠',
     icon: '👑',
     rarity: 'AWAKENED',
-    description: '化忌覺醒專屬：DEC +15、LUK +12；CRIT_BOOST＋KARMA_AWAKENED。',
+    description: '化忌覺醒專屬：DEC +15、LUK +12；大成功機率 +8%；化忌覺醒共鳴。',
     statBonuses: { DEC: 15, LUK: 12 },
     specialTag: 'CRIT_BOOST'
   }

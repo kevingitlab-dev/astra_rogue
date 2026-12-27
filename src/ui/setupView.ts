@@ -4,16 +4,19 @@ import { getLunarMonthDays, TIME_INDEX_LABELS, buildNatalProfile } from '../engi
 import { loadAiSettings, saveAiSettings, testOllamaConnection, OLLAMA_CORS_COMMAND, OLLAMA_CORS_COMMAND_STRICT } from '../ai/storyteller';
 import { showToast } from './toast';
 import { unlockAudio } from '../audio/synthSfx';
+import { STAT_LABEL } from '../engine/gameEngine';
+import { withIcon } from './icons';
+import { SCENARIO_ART } from './scenarioArt';
 
 export interface SetupCallbacks {
   onStart: (input: PlayerBirthInput, scenarioId: ScenarioId, aiEnabled: boolean) => void;
   onContinueSave: () => void;
 }
 
-const SCENARIOS: Array<{ id: ScenarioId; name: string; tagline: string; unit: string; icon: string }> = [
-  { id: 'taipei-2027', name: '台北 2027：科技圈生存實錄', tagline: 'AI 浪潮、裁員潮與千萬年薪的十年賽局', unit: '萬', icon: '🏙️' },
-  { id: 'ming-merchant', name: '大明商海：江南第一掌櫃', tagline: '鹽引、漕運與倭寇之間的權謀商戰', unit: '兩銀', icon: '🏮' },
-  { id: 'cyber-2099', name: '霓虹九龍 2099：賽博命理師', tagline: '腦機介面、黑市義體與地下算命伺服器', unit: '信用點', icon: '🌆' }
+const SCENARIOS: Array<{ id: ScenarioId; name: string; tagline: string; unit: string }> = [
+  { id: 'taipei-2027', name: '台北 2027：科技圈生存實錄', tagline: 'AI 浪潮、裁員潮與千萬年薪的十年賽局', unit: '萬' },
+  { id: 'ming-merchant', name: '大明商海：江南第一掌櫃', tagline: '鹽引、漕運與倭寇之間的權謀商戰', unit: '兩銀' },
+  { id: 'cyber-2099', name: '霓虹九龍 2099：賽博命理師', tagline: '腦機介面、黑市義體與地下算命伺服器', unit: '信用點' }
 ];
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -47,7 +50,8 @@ export function renderSetup(container: HTMLElement, callbacks: SetupCallbacks, o
   container.appendChild(hero);
 
   if (opts.hasSave) {
-    const resume = el('button', 'btn btn-ghost resume-btn', '↻ 繼續上次命運旅程');
+    const resume = el('button', 'btn btn-ghost resume-btn');
+    withIcon(resume, 'reroll', '繼續上次命運旅程');
     resume.type = 'button';
     resume.addEventListener('click', callbacks.onContinueSave);
     container.appendChild(resume);
@@ -207,12 +211,14 @@ export function renderSetup(container: HTMLElement, callbacks: SetupCallbacks, o
       const line3 = el('div', 'preview-line preview-karma', p.karmaDebuffText);
       const statLine = el('div', 'preview-stats');
       const labels: Array<[string, number]> = [
-        ['DEC 決斷', p.baseStats.DEC], ['FIN 財經', p.baseStats.FIN], ['SOC 社交', p.baseStats.SOC],
-        ['WIL 意志', p.baseStats.WIL], ['LUK 氣運', p.baseStats.LUK]
+        [`${STAT_LABEL.DEC} ${p.baseStats.DEC}`, p.baseStats.DEC],
+        [`${STAT_LABEL.FIN} ${p.baseStats.FIN}`, p.baseStats.FIN],
+        [`${STAT_LABEL.SOC} ${p.baseStats.SOC}`, p.baseStats.SOC],
+        [`${STAT_LABEL.WIL} ${p.baseStats.WIL}`, p.baseStats.WIL],
+        [`${STAT_LABEL.LUK} ${p.baseStats.LUK}`, p.baseStats.LUK]
       ];
-      for (const [label, value] of labels) {
-        const chip = el('span', 'stat-chip', `${label} ${value}`);
-        statLine.appendChild(chip);
+      for (const [label] of labels) {
+        statLine.appendChild(el('span', 'stat-chip', label));
       }
       preview.append(line1, line2, line3, statLine);
     } catch {
@@ -245,7 +251,13 @@ export function renderSetup(container: HTMLElement, callbacks: SetupCallbacks, o
     const epithet = el('span', 'preset-epithet', preset.epithet);
     b.append(name, epithet);
     b.title = preset.description;
+    b.setAttribute('aria-pressed', 'false');
     b.addEventListener('click', () => {
+      presetWrap.querySelectorAll('.preset-btn').forEach(x => {
+        const on = x === b;
+        x.classList.toggle('selected', on);
+        x.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
       nickname.value = preset.input.nickname;
       gender = preset.input.gender;
       calendarType = preset.input.calendarType;
@@ -266,8 +278,13 @@ export function renderSetup(container: HTMLElement, callbacks: SetupCallbacks, o
   }
   const randomBtn = el('button', 'preset-btn preset-random');
   randomBtn.type = 'button';
+  randomBtn.setAttribute('aria-pressed', 'false');
   randomBtn.append(el('span', 'preset-name', '隨機命盤'), el('span', 'preset-epithet', '交給天意抽一張'));
   randomBtn.addEventListener('click', () => {
+    presetWrap.querySelectorAll('.preset-btn').forEach(x => {
+      x.classList.remove('selected');
+      x.setAttribute('aria-pressed', 'false');
+    });
     const r = randomBirthInput();
     nickname.value = r.nickname;
     gender = r.gender;
@@ -294,11 +311,14 @@ export function renderSetup(container: HTMLElement, callbacks: SetupCallbacks, o
     const b = el('button', 'scenario-card');
     b.type = 'button';
     b.dataset.id = s.id;
-    const icon = el('div', 'scenario-icon', s.icon);
+    const art = document.createElement('div');
+    art.className = 'scenario-art';
+    art.setAttribute('aria-hidden', 'true');
+    art.innerHTML = SCENARIO_ART[s.id];
     const name = el('div', 'scenario-name', s.name);
     const tagline = el('div', 'scenario-tagline', s.tagline);
     const unit = el('div', 'scenario-unit', `貨幣單位：${s.unit}`);
-    b.append(icon, name, tagline, unit);
+    b.append(art, name, tagline, unit);
     b.addEventListener('click', () => {
       scenarioId = s.id;
       scenarioBtns.forEach(x => x.classList.toggle('active', x === b));

@@ -4,6 +4,7 @@ import { downloadReport } from '../export/reportCanvas';
 import { buildStorytellerPrompt } from '../export/promptBuilder';
 import { generateAfterword, loadAiSettings } from '../ai/storyteller';
 import { showToast } from './toast';
+import { withIcon } from './icons';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -106,21 +107,27 @@ export function renderEnding(container: HTMLElement, state: GameState, ending: E
 
   // 操作區
   const actions = el('div', 'ending-actions no-print');
-  const btn916 = el('button', 'btn btn-primary', '⬇ 下載 9:16 限動戰報');
+  const btn916 = el('button', 'btn btn-primary');
+  withIcon(btn916, 'download', '下載 9:16 限動戰報');
   btn916.type = 'button';
   btn916.addEventListener('click', () => downloadReport(state, ending, '9:16'));
-  const btn169 = el('button', 'btn btn-primary', '⬇ 下載 16:9 橫版戰報');
+  const btn169 = el('button', 'btn btn-primary');
+  withIcon(btn169, 'download', '下載 16:9 橫版戰報');
   btn169.type = 'button';
   btn169.addEventListener('click', () => downloadReport(state, ending, '16:9'));
-  const btnPrint = el('button', 'btn btn-ghost', '🖨 列印十年編年史');
+  const btnPrint = el('button', 'btn btn-ghost');
+  withIcon(btnPrint, 'print', '列印十年編年史');
   btnPrint.type = 'button';
   btnPrint.addEventListener('click', () => window.print());
-  const btnAi = el('button', 'btn btn-accent', '✦ 請 AI 寫人生後記');
+  const btnAi = el('button', 'btn btn-accent');
+  withIcon(btnAi, 'star', '請 AI 寫人生後記');
   btnAi.type = 'button';
-  const btnRestart = el('button', 'btn btn-ghost', '↻ 再啟一局新命運');
+  const btnRestart = el('button', 'btn btn-ghost');
+  withIcon(btnRestart, 'reroll', '再啟一局新命運');
   btnRestart.type = 'button';
   btnRestart.addEventListener('click', callbacks.onRestart);
-  const btnCodex = el('button', 'btn btn-ghost', '☰ 命運圖鑑');
+  const btnCodex = el('button', 'btn btn-ghost');
+  withIcon(btnCodex, 'codex', '命運圖鑑');
   btnCodex.type = 'button';
   btnCodex.addEventListener('click', callbacks.onOpenCodex);
   actions.append(btn916, btn169, btnPrint, btnAi, btnRestart, btnCodex);
@@ -140,7 +147,7 @@ export function renderEnding(container: HTMLElement, state: GameState, ending: E
       return;
     }
     btnAi.disabled = true;
-    btnAi.textContent = '✦ AI 凝神書寫中…';
+    withIcon(btnAi, 'star', 'AI 凝神書寫中……');
     afterwordBox.style.display = '';
     afterwordText.textContent = '命理師提筆沉思……';
     const prompt = buildStorytellerPrompt(state, ending);
@@ -152,7 +159,7 @@ export function renderEnding(container: HTMLElement, state: GameState, ending: E
       showToast(result.ok ? 'AI 回應為空。' : result.message, { variant: 'warn', durationMs: 6000 });
     }
     btnAi.disabled = false;
-    btnAi.textContent = '✦ 請 AI 重寫人生後記';
+    withIcon(btnAi, 'star', '請 AI 重寫人生後記');
   });
 
   container.appendChild(section);

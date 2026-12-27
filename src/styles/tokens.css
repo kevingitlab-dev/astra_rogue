@@ -50,4 +50,10 @@
   --radius-md: 14px;
   --radius-sm: 10px;
   --transition: 220ms cubic-bezier(0.4, 0, 0.2, 1);
+  /* 全站統一 z-index 層級規範 */
+  --z-header: 20;
+  --z-toast: 40;
+  --z-backdrop: 50;
+  --z-drawer: 60;
+  --z-overlay: 70;
 }

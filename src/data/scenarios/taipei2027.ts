@@ -807,6 +807,7 @@ export const TAIPEI_2027_EVENTS: EventCard[] = [
     scenarioId: 'taipei-2027',
     title: '副業被發現了',
     category: 'CAREER',
+    requiredFlags: ['side-hustle'],
     palaceAffinity: ['官祿宮', '財帛宮'],
     body: '你經營的技術教學頻道小有成績，月收入突破兩萬，訂閱者都是工程師。公司卻認為有競業疑慮，法務約你談話，說再這樣下去就當你違約，要依合約求償。',
     choices: [
@@ -1222,7 +1223,7 @@ export const TAIPEI_2027_EVENTS: EventCard[] = [
         checkStat: 'DEC',
         difficulty: 64,
         outcomes: {
-          SUCCESS: { text: '你把客服與帳務全面自動化，月利潤翻倍。', resourceDelta: { CASH: 35, REP: 6 }, addRelicId: 'side-project-saas' },
+          SUCCESS: { text: '你把客服與帳務全面自動化，月利潤翻倍。', resourceDelta: { CASH: 35, REP: 6 }, addRelicId: 'side-project-saas', addFlags: ['side-hustle'] },
           FAIL: { text: '自動化系統出包，你連續三天救火。', resourceDelta: { CASH: -10, SAN: -6 } },
         },
       },
@@ -1233,7 +1234,7 @@ export const TAIPEI_2027_EVENTS: EventCard[] = [
         checkStat: 'FIN',
         difficulty: 50,
         outcomes: {
-          SUCCESS: { text: '你守住每月兩萬被動收入，生活品質穩穩上升。', resourceDelta: { CASH: 20 } },
+          SUCCESS: { text: '你守住每月兩萬被動收入，生活品質穩穩上升。', resourceDelta: { CASH: 20 }, addFlags: ['side-hustle'] },
           FAIL: { text: '競爭對手推出免費方案，你的訂閱悄悄流失。', resourceDelta: { SAN: -5, CASH: 5 } },
         },
       },
@@ -1244,7 +1245,7 @@ export const TAIPEI_2027_EVENTS: EventCard[] = [
         checkStat: 'LUK',
         difficulty: 70,
         outcomes: {
-          SUCCESS: { text: '你全職投入半年，訂閱數成長五倍，終於財富自由。', resourceDelta: { CASH: 70, REP: 12 }, addRelicId: 'side-project-saas' },
+          SUCCESS: { text: '你全職投入半年，訂閱數成長五倍，終於財富自由。', resourceDelta: { CASH: 70, REP: 12 }, addRelicId: 'side-project-saas', addFlags: ['side-hustle'] },
           FAIL: { text: '全職三個月訂閱不增反減，你只好回去找工作。', resourceDelta: { CASH: -45, SAN: -12 } },
         },
       },
@@ -1568,7 +1569,7 @@ export const TAIPEI_2027_EVENTS: EventCard[] = [
         checkStat: 'SOC',
         difficulty: 55,
         outcomes: {
-          SUCCESS: { text: '你訂了餐廳、寫了卡片，她破涕為笑，冰箱裡的氣氛回溫了。', resourceDelta: { REP: 6, SAN: 8 } },
+          SUCCESS: { text: '你訂了餐廳、寫了卡片，她破涕為笑，冰冷的氣氛回溫了。', resourceDelta: { REP: 6, SAN: 8 }, addFlags: ['hasPartner'] },
           FAIL: { text: '你道歉說得太官方，她覺得你根本沒聽懂重點。', resourceDelta: { SAN: -8 } },
         },
       },
@@ -1579,7 +1580,7 @@ export const TAIPEI_2027_EVENTS: EventCard[] = [
         checkStat: 'WIL',
         difficulty: 50,
         outcomes: {
-          SUCCESS: { text: '你堅持每週三七點前到家，三個月後夫妻關係明顯改善。', resourceDelta: { SAN: 8, HP: 4 } },
+          SUCCESS: { text: '你堅持每週三七點前到家，三個月後夫妻關係明顯改善。', resourceDelta: { SAN: 8, HP: 4 }, addFlags: ['hasPartner'] },
           FAIL: { text: '你答應了卻連續兩週被加班打破，信任又少了一點。', resourceDelta: { REP: -4, SAN: -5 } },
         },
       },
@@ -1590,7 +1591,7 @@ export const TAIPEI_2027_EVENTS: EventCard[] = [
         checkStat: 'DEC',
         difficulty: 60,
         outcomes: {
-          SUCCESS: { text: '你們攤開行事曆重新分工，家庭會議成了每週例行公事。', resourceDelta: { SAN: 6, REP: 5 } },
+          SUCCESS: { text: '你們攤開行事曆重新分工，家庭會議成了每週例行公事。', resourceDelta: { SAN: 6, REP: 5 }, addFlags: ['hasPartner'] },
           FAIL: { text: '盤點到一半又吵了起來，問題沒解還多了傷口。', resourceDelta: { SAN: -6 } },
         },
       },
@@ -1687,6 +1688,7 @@ export const TAIPEI_2027_EVENTS: EventCard[] = [
     scenarioId: 'taipei-2027',
     title: '健身房的心動',
     category: 'RELATIONSHIP',
+    forbiddenFlags: ['hasPartner'],
     palaceAffinity: ['夫妻宮', '福德宮'],
     body: '健身房裡那位固定六點出現的女生，今天終於對你點頭微笑，還借了毛巾給你。你鼓起勇氣想在下週開口約她吃飯，但搞砸了連健身房都待不下去。',
     choices: [

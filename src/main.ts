@@ -1,12 +1,12 @@
-import './styles/tokens.css';
+﻿import './styles/tokens.css';
 import './styles/layout.css';
 import './styles/print.css';
 
-import type { EventChoice, GameState, OutcomeTier } from './types/game';
+import type { EventChoice, GameState, OutcomeTier, PlayerBirthInput, ScenarioId } from './types/game';
 import {
   createNewGame, resolveChoice, advanceYear, finishRun, checkEarlyTrigger,
   drawNextEvent, rerollCurrentEvent, recordAiResolution, getMatchedEnding,
-  EVENTS_PER_YEAR, SCENARIO_CONFIG
+  EVENTS_PER_YEAR, lastAnnualNotes
 } from './engine/gameEngine';
 import { saveGame, loadGame, hasSave, clearSaveOnPlayerChoice, unlockEnding, unlockRelics, recordCompletedRun } from './engine/storage';
 import { renderSetup } from './ui/setupView';
@@ -14,12 +14,14 @@ import { renderStage } from './ui/stageView';
 import { renderEnding } from './ui/endingView';
 import { playRollOverlay } from './ui/rollOverlay';
 import { openCodexDrawer } from './ui/codexDrawer';
+import { openHelpModal } from './ui/helpModal';
+import { openRelicDraft } from './ui/relicDraft';
 import { showToast } from './ui/toast';
 import { isMuted, toggleMuted, unlockAudio, playEndingFanfare } from './audio/synthSfx';
 import { adjudicateEvent, loadAiSettings } from './ai/storyteller';
 import { buildEventPrompt } from './export/promptBuilder';
 import { getEnding } from './data/endings';
-import type { PlayerBirthInput, ScenarioId } from './types/game';
+import { icon } from './ui/icons';
 
 type Screen = 'setup' | 'game' | 'ending';
 
@@ -34,11 +36,17 @@ const THEME_KEY = 'astra-rogue-theme';
 function currentTheme(): 'dark' | 'light' {
   return (document.body.dataset.theme as 'dark' | 'light') ?? 'dark';
 }
+
 function applyTheme(theme: 'dark' | 'light'): void {
   document.body.dataset.theme = theme;
   try { localStorage.setItem(THEME_KEY, theme); } catch { /* 私密模式 */ }
   const btn = document.getElementById('theme-toggle');
-  if (btn) btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+  if (btn) btn.replaceChildren(icon(theme === 'dark' ? 'sun' : 'moon', 20));
+}
+
+function syncSfxIcon(): void {
+  const btn = document.getElementById('sfx-toggle');
+  if (btn) btn.replaceChildren(icon(isMuted() ? 'sfxOff' : 'sfxOn', 20));
 }
 
 function persist(): void {
@@ -46,7 +54,7 @@ function persist(): void {
 }
 
 /* ───────── 畫面外框 ───────── */
-function ensureShell(): { header: HTMLElement; main: HTMLElement } {
+function ensureShell(): { main: HTMLElement } {
   appRoot.replaceChildren();
 
   const header = document.createElement('header');
@@ -54,10 +62,9 @@ function ensureShell(): { header: HTMLElement; main: HTMLElement } {
   const brand = document.createElement('button');
   brand.type = 'button';
   brand.className = 'brand';
-  brand.innerHTML = '';
   const logo = document.createElement('span');
   logo.className = 'brand-logo';
-  logo.textContent = '✦';
+  logo.appendChild(icon('star', 24));
   const name = document.createElement('span');
   name.className = 'brand-name';
   name.textContent = '星命紀元 ASTRA ROGUE';
@@ -72,7 +79,6 @@ function ensureShell(): { header: HTMLElement; main: HTMLElement } {
   themeBtn.id = 'theme-toggle';
   themeBtn.className = 'icon-btn';
   themeBtn.setAttribute('aria-label', '切換深淺主題');
-  themeBtn.textContent = currentTheme() === 'dark' ? '☀️' : '🌙';
   themeBtn.addEventListener('click', () => applyTheme(currentTheme() === 'dark' ? 'light' : 'dark'));
 
   const sfxBtn = document.createElement('button');
@@ -80,21 +86,27 @@ function ensureShell(): { header: HTMLElement; main: HTMLElement } {
   sfxBtn.id = 'sfx-toggle';
   sfxBtn.className = 'icon-btn';
   sfxBtn.setAttribute('aria-label', '切換音效');
-  sfxBtn.textContent = isMuted() ? '🔇' : '🔊';
   sfxBtn.addEventListener('click', () => {
     const muted = toggleMuted();
-    sfxBtn.textContent = muted ? '🔇' : '🔊';
+    syncSfxIcon();
     showToast(muted ? '音效已靜音' : '音效已開啟', { variant: 'info', durationMs: 1800 });
   });
+
+  const helpBtn = document.createElement('button');
+  helpBtn.type = 'button';
+  helpBtn.className = 'icon-btn';
+  helpBtn.setAttribute('aria-label', '玩法說明');
+  helpBtn.appendChild(icon('help', 20));
+  helpBtn.addEventListener('click', () => openHelpModal());
 
   const codexBtn = document.createElement('button');
   codexBtn.type = 'button';
   codexBtn.className = 'icon-btn';
   codexBtn.setAttribute('aria-label', '命運圖鑑');
-  codexBtn.textContent = '☰';
+  codexBtn.appendChild(icon('codex', 20));
   codexBtn.addEventListener('click', () => openCodex(false));
 
-  controls.append(themeBtn, sfxBtn, codexBtn);
+  controls.append(helpBtn, themeBtn, sfxBtn, codexBtn);
   header.append(brand, controls);
 
   const main = document.createElement('main');
@@ -102,7 +114,9 @@ function ensureShell(): { header: HTMLElement; main: HTMLElement } {
   main.id = 'screen-root';
 
   appRoot.append(header, main);
-  return { header, main };
+  applyTheme(currentTheme());
+  syncSfxIcon();
+  return { main };
 }
 
 function openCodex(_fromEnding: boolean): void {
@@ -112,6 +126,55 @@ function openCodex(_fromEnding: boolean): void {
       else render();
     }
   });
+}
+
+/* ───────── 流年橫幅（Y2～Y10） ───────── */
+function showYearBanner(isDecadalShift: boolean): void {
+  if (!game) return;
+  const hs = game.currentHoroscope;
+  const overlay = document.createElement('div');
+  overlay.className = `year-banner${isDecadalShift ? ' decadal-shift' : ''}`;
+  overlay.setAttribute('role', 'status');
+
+  const inner = document.createElement('div');
+  inner.className = 'year-banner-inner';
+
+  const kicker = document.createElement('div');
+  kicker.className = 'year-banner-kicker';
+  kicker.textContent = isDecadalShift ? '運勢轉折點・大限切換' : `第 ${game.currentYearIndex + 1} 年流年`;
+  const title = document.createElement('div');
+  title.className = 'year-banner-title';
+  title.textContent = `${hs.year}・${hs.stemBranch}　${hs.decadalName}`;
+  inner.append(kicker, title);
+
+  const lines = hs.yearModifierText.split('；').map(s => s.trim()).filter(Boolean);
+  const list = document.createElement('ul');
+  list.className = 'year-banner-lines';
+  for (const line of [...lines, ...lastAnnualNotes]) {
+    const li = document.createElement('li');
+    li.textContent = line;
+    list.appendChild(li);
+  }
+  inner.appendChild(list);
+
+  const skip = document.createElement('button');
+  skip.type = 'button';
+  skip.className = 'year-banner-skip';
+  skip.textContent = '點擊跳過';
+  skip.addEventListener('click', () => dismiss());
+  inner.appendChild(skip);
+
+  overlay.appendChild(inner);
+  overlay.addEventListener('click', e => { if (e.target === overlay) dismiss(); });
+  document.body.appendChild(overlay);
+  requestAnimationFrame(() => overlay.classList.add('visible'));
+
+  const timer = window.setTimeout(dismiss, isDecadalShift ? 1900 : 1500);
+  function dismiss(): void {
+    window.clearTimeout(timer);
+    overlay.classList.remove('visible');
+    window.setTimeout(() => overlay.remove(), 220);
+  }
 }
 
 /* ───────── 流程 ───────── */
@@ -145,12 +208,27 @@ function drawAndRender(): void {
   if (!game) return;
   game.currentEvent = drawNextEvent(game);
   if (!game.currentEvent) {
-    // 沒有可抽的牌：直接結束本年
     proceedAfterResolution();
     return;
   }
   game.phase = 'EVENT_SELECT';
   persist();
+}
+
+function doAdvanceYear(): void {
+  if (!game) return;
+  const prevDecadal = game.currentHoroscope.decadalName;
+  const result = advanceYear(game);
+  if (result !== 'ADVANCED' || game.phase === 'ENDING') {
+    persist();
+    screen = 'ending';
+    render();
+    return;
+  }
+  const isDecadalShift = game.currentHoroscope.decadalName !== prevDecadal;
+  persist();
+  render();
+  showYearBanner(isDecadalShift);
 }
 
 function proceedAfterResolution(): void {
@@ -164,16 +242,22 @@ function proceedAfterResolution(): void {
     return;
   }
   if (game.eventsCompletedThisYear >= EVENTS_PER_YEAR) {
-    const result = advanceYear(game);
-    if (result !== 'ADVANCED' || game.phase === 'ENDING') {
+    // 第 3／7 年底：星象機緣・遺物三選一（每局僅一次）
+    const yIdx = game.currentYearIndex;
+    const draftFlag = yIdx === 2 ? 'relic-draft-y3' : yIdx === 6 ? 'relic-draft-y7' : null;
+    if (draftFlag && !game.flags.includes(draftFlag)) {
+      game.flags.push(draftFlag);
+      openRelicDraft(game, () => {
+        persist();
+        doAdvanceYear();
+      });
       persist();
-      screen = 'ending';
-      render();
       return;
     }
-  } else {
-    game.phase = 'EVENT_SELECT';
+    doAdvanceYear();
+    return;
   }
+  game.phase = 'EVENT_SELECT';
   drawAndRender();
   render();
 }
@@ -225,6 +309,7 @@ function handleBeginYear(): void {
 
 function render(): void {
   const { main } = ensureShell();
+  window.scrollTo(0, 0);
 
   if (screen === 'setup') {
     renderSetup(main, {
@@ -298,5 +383,4 @@ try {
 }
 
 document.addEventListener('pointerdown', () => unlockAudio(), { once: true });
-void SCENARIO_CONFIG;
 render();

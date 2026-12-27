@@ -139,6 +139,35 @@ for (const card of ALL_EVENTS.filter(e => e.category === 'KARMA_TRIAL')) {
   }
 }
 
+// 使用者可見文案不得含內部常數（如 KARMA_AWAKENED、BLACK_SWAN、IMMUNE_BETRAYAL）
+const CONSTANT_PATTERN = /[A-Z]{2,}_[A-Z_]{2,}/;
+const visibleTexts = [];
+for (const r of RELICS) visibleTexts.push([`relic:${r.id}`, `${r.name} ${r.description}`]);
+for (const e of ENDINGS) visibleTexts.push([`ending:${e.id}`, `${e.title} ${e.subtitle} ${e.narrative} ${e.snarkyQuote}`]);
+for (const card of ALL_EVENTS) {
+  visibleTexts.push([`card:${card.id}:title`, card.title]);
+  visibleTexts.push([`card:${card.id}:body`, card.body]);
+  for (const choice of card.choices) {
+    visibleTexts.push([`choice:${choice.id}:label`, choice.label]);
+    for (const tier of ['CRIT', 'SUCCESS', 'PARTIAL', 'FAIL']) {
+      const o = choice.outcomes[tier];
+      if (o) visibleTexts.push([`outcome:${choice.id}:${tier}`, o.text]);
+    }
+  }
+}
+let leakCount = 0;
+for (const [where, text] of visibleTexts) {
+  const m = text.match(CONSTANT_PATTERN);
+  if (m && !['SSS', 'HP', 'SAN', 'REP', 'CASH', 'AI'].includes(m[0])) { leakCount++; console.error(`  ✗ ${where} 外洩常數：${m[0]}`); }
+}
+assert(leakCount === 0, `所有使用者可見文案無內部常數外洩（掃描 ${visibleTexts.length} 處）`);
+
+// 旗標因果連動：健身房的心動不得在有伴侶後出現
+const lianDong = ALL_EVENTS.find(e => e.id === 'tw-c39');
+assert(Array.isArray(lianDong?.forbiddenFlags) && lianDong.forbiddenFlags.includes('hasPartner'), 'tw-c39 必須含 forbiddenFlags hasPartner');
+const partnerCard = ALL_EVENTS.find(e => e.id === 'tw-c36');
+assert(partnerCard?.choices.some(c => c.outcomes.SUCCESS.addFlags?.includes('hasPartner')), 'tw-c36 SUCCESS 必須設置 hasPartner 旗標');
+
 // 結局結構檢查
 for (const ending of ENDINGS) {
   assert(ending.priority >= 1 && ending.priority <= 100, `${ending.id} priority ∈ [1,100]`);
@@ -248,6 +277,15 @@ function simulateOne(strategy, runIndex) {
     if (!Number.isFinite(state.stats[key]) || state.stats[key] < 35 || state.stats[key] > 95) {
       return { ok: false, endingId: state.matchedEndingId, error: `屬性 ${key} 越界：${state.stats[key]}` };
     }
+  }
+  // 單局不重複（BUG-02）：同一局內事件 ID 不得重複
+  const seen = new Map();
+  for (const entry of state.chronicle) {
+    seen.set(entry.eventId, (seen.get(entry.eventId) ?? 0) + 1);
+  }
+  const duplicates = [...seen.entries()].filter(([, n]) => n > 1);
+  if (duplicates.length > 0) {
+    return { ok: false, endingId: state.matchedEndingId, error: `單局重複事件：${duplicates.map(([id, n]) => `${id}×${n}`).join('、')}` };
   }
   return { ok: true, endingId: state.matchedEndingId ?? 'b-survivor', state };
 }

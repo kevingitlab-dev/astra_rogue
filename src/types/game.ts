@@ -108,6 +108,8 @@ export interface EventCard {
   minYearIndex?: number;         // 0..9
   maxYearIndex?: number;         // 0..9
   requiredFlags?: string[];
+  /** 任一旗標存在則排除此卡（用於因果連動，如已有伴侶不再抽到單身邀約） */
+  forbiddenFlags?: string[];
   body: string;                  // 60..110 字
   choices: EventChoice[];        // 3 個基本選項（可加第 4 個遺物隱藏選項）
 }

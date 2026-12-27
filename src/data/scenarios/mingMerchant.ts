@@ -258,7 +258,7 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         label: '慷慨借出，不立借據',
         styleTag: '人情',
         outcomes: {
-          SUCCESS: { text: '吳彬感激涕零，走時重重一揖。沈記鄉誼之名遠播。', resourceDelta: { CASH: -80, REP: 12 } },
+          SUCCESS: { text: '吳彬感激涕零，走時重重一揖。沈記鄉誼之名遠播。', resourceDelta: { CASH: -80, REP: 12 }, addFlags: ['scholar-friend'] },
           FAIL: { text: '此處保底：銀子出去了，人心與否，且看後會。', resourceDelta: { CASH: -80, REP: 5 } },
         },
       },
@@ -270,7 +270,7 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         difficulty: 48,
         outcomes: {
           CRIT: { text: '借據收得巧妙，吳彬又贈臨別墨寶一幅，文雅雙收。', resourceDelta: { CASH: -30, REP: 12 } },
-          SUCCESS: { text: '兩百兩出手，借據在手，情分也不薄。', resourceDelta: { CASH: -40, REP: 8 } },
+          SUCCESS: { text: '兩百兩出手，借據在手，情分也不薄。', resourceDelta: { CASH: -40, REP: 8 }, addFlags: ['scholar-friend'] },
           FAIL: { text: '吳彬覺得被算計，走時臉色難看，鄉誼微傷。', resourceDelta: { CASH: -40, REP: -4 } },
         },
       },
@@ -282,7 +282,7 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         difficulty: 60,
         outcomes: {
           CRIT: { text: '吳彬帶走沈記字畫「打點」京城，回程竟帶回官樣文書薦閱。', resourceDelta: { CASH: -20, REP: 15 } },
-          SUCCESS: { text: '以墨代銀，既周轉了銀兩，又結下文人脈。', resourceDelta: { CASH: 0, REP: 10 } },
+          SUCCESS: { text: '以墨代銀，既周轉了銀兩，又結下文人脈。', resourceDelta: { CASH: 0, REP: 10 }, addFlags: ['scholar-friend'] },
           FAIL: { text: '書畫運進京時被雨淋濕大半，人財兩失。', resourceDelta: { CASH: -50, REP: -5 } },
         },
       },
@@ -808,6 +808,7 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
     scenarioId: 'ming-merchant',
     title: '顧大人宴邀',
     category: 'RELATIONSHIP',
+    requiredFlags: ['scholar-friend'],
     palaceAffinity: ['父母宮', '官祿宮'],
     body: '按察使顧大人移席小宴，只請沈掌櫃一人。席間不談公事，只論書畫酒器，可臨別時一句：「沈記的鹽引，明年許是要重新『議』的。」這話是善意提醒還是敲門磚？送禮太重成行賄，太輕又不成敬意。',
     choices: [
