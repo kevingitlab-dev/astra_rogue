@@ -1,0 +1,56 @@
+/* 列印樣式：強制白底深字、防孤兒標題、防卡片截斷 */
+
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    background-image: none !important;
+    font-family: "Noto Serif TC", "PMingLiU", "Microsoft JhengHei", serif;
+  }
+
+  .no-print,
+  .app-header,
+  .hud,
+  .setup-card,
+  .hero,
+  .ending-actions,
+  .ending-chart,
+  .toast-container,
+  .roll-overlay,
+  .drawer-overlay,
+  .resume-btn { display: none !important; }
+
+  .print-only { display: block !important; }
+
+  .app-main { max-width: none; padding: 0; }
+
+  .ending-view { max-width: none; text-align: left; }
+  .ending-reveal { padding: 0 0 12px; border-bottom: 2px solid #0f172a; margin-bottom: 16px; text-align: left; }
+  .ending-rank { font-size: 64px; background: none !important; -webkit-text-fill-color: #0f172a !important; color: #0f172a !important; }
+  .ending-title { color: #0f172a; font-size: 32px; }
+  .ending-subtitle { color: #334155; }
+  .ending-narrative { color: #1e293b; }
+  .ending-quote { color: #0f172a; border-left: 4px solid #0f172a; padding-left: 12px; }
+
+  .print-chronicle h2 { break-after: avoid; color: #0f172a; font-size: 22px; border-bottom: 1.5px solid #0f172a; padding-bottom: 6px; }
+  .print-chronicle p { color: #334155; break-after: avoid; }
+  .print-chronicle ol { padding-left: 20px; }
+  .print-chronicle li {
+    break-inside: avoid;
+    margin-bottom: 8px;
+    color: #0f172a;
+    font-size: 12.5px;
+    line-height: 1.7;
+  }
+
+  .panel,
+  .event-card,
+  .codex-item,
+  .year-intro-card { break-inside: avoid; opacity: 1 !important; }
+
+  h1, h2, h3 { break-after: avoid; }
+}

@@ -1,0 +1,149 @@
+/**
+ * 純 Web Audio API 合成音效 — 零音檔、單例 AudioContext、靜音開關。
+ */
+
+let ctx: AudioContext | null = null;
+let muted = false;
+
+const MUTE_KEY = 'astra-rogue-muted';
+
+function getContext(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AC) return null;
+  if (!ctx) ctx = new AC();
+  if (ctx.state === 'suspended') void ctx.resume();
+  return ctx;
+}
+
+export function isMuted(): boolean {
+  if (typeof localStorage !== 'undefined') {
+    return localStorage.getItem(MUTE_KEY) === '1';
+  }
+  return muted;
+}
+
+export function setMuted(value: boolean): void {
+  muted = value;
+  if (typeof localStorage !== 'undefined') {
+    try { localStorage.setItem(MUTE_KEY, value ? '1' : '0'); } catch { /* 私密模式 */ }
+  }
+}
+
+export function toggleMuted(): boolean {
+  const next = !isMuted();
+  setMuted(next);
+  return next;
+}
+
+/** 首次使用者手勢時呼叫，解鎖 AudioContext。 */
+export function unlockAudio(): void {
+  getContext();
+}
+
+function now(c: AudioContext): number { return c.currentTime; }
+
+function envGain(c: AudioContext, peak: number, start: number, attack: number, decay: number): GainNode {
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.linearRampToValueAtTime(peak, start + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + attack + decay);
+  g.connect(c.destination);
+  return g;
+}
+
+function tone(c: AudioContext, type: OscillatorType, freq: number, start: number, duration: number, peak = 0.22, freqEnd?: number): void {
+  const osc = c.createOscillator();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, start);
+  if (freqEnd !== undefined) osc.frequency.exponentialRampToValueAtTime(Math.max(1, freqEnd), start + duration);
+  const g = envGain(c, peak, start, 0.005, duration);
+  osc.connect(g);
+  osc.start(start);
+  osc.stop(start + duration + 0.05);
+}
+
+/** 60ms 白噪音經 highpass 1800Hz 快速衰減 — 翻牌。 */
+export function playCardFlip(): void {
+  if (isMuted()) return;
+  const c = getContext(); if (!c) return;
+  const t = now(c);
+  const bufferSize = Math.floor(c.sampleRate * 0.06);
+  const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+  }
+  const src = c.createBufferSource();
+  src.buffer = buffer;
+  const filter = c.createBiquadFilter();
+  filter.type = 'highpass';
+  filter.frequency.value = 1800;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.5, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+  src.connect(filter).connect(g).connect(c.destination);
+  src.start(t);
+  src.stop(t + 0.075);
+}
+
+/** triangle 振盪器 600 + step*35 Hz、35ms — 檢定滾動 tick。 */
+export function playRollTick(step: number): void {
+  if (isMuted()) return;
+  const c = getContext(); if (!c) return;
+  const t = now(c);
+  tone(c, 'triangle', 600 + step * 35, t, 0.035, 0.16);
+}
+
+/** 4 音符 sine 琶音 523.25 → 659.25 → 783.99 → 1046.50 Hz（間隔 70ms，尾音 350ms）— 大成功。 */
+export function playCrit(): void {
+  if (isMuted()) return;
+  const c = getContext(); if (!c) return;
+  const t = now(c);
+  const notes = [523.25, 659.25, 783.99, 1046.5];
+  notes.forEach((f, i) => {
+    const isLast = i === notes.length - 1;
+    tone(c, 'sine', f, t + i * 0.07, isLast ? 0.35 : 0.09, 0.26);
+  });
+}
+
+/** sawtooth 經低通 400Hz，220Hz 滑降至 130Hz（320ms）— 失敗。 */
+export function playFail(): void {
+  if (isMuted()) return;
+  const c = getContext(); if (!c) return;
+  const t = now(c);
+  const osc = c.createOscillator();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(220, t);
+  osc.frequency.exponentialRampToValueAtTime(130, t + 0.32);
+  const filter = c.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 400;
+  const g = envGain(c, 0.24, t, 0.01, 0.32);
+  osc.connect(filter).connect(g);
+  osc.start(t);
+  osc.stop(t + 0.36);
+}
+
+/** 結局凱旋：SSS/S/HIDDEN 大七和弦上行；A/B 溫暖大三和弦；C 小調緩慢下行。 */
+export function playEndingFanfare(rank: string): void {
+  if (isMuted()) return;
+  const c = getContext(); if (!c) return;
+  const t = now(c);
+  const upper = ['SSS', 'S', 'HIDDEN'];
+  const mid = ['A', 'B'];
+  if (upper.includes(rank)) {
+    // 大七和弦上行：C4 E4 G4 B4 C5 E5
+    const seq = [261.63, 329.63, 392.0, 493.88, 523.25, 659.25];
+    seq.forEach((f, i) => tone(c, 'sine', f, t + i * 0.12, i === seq.length - 1 ? 0.6 : 0.14, 0.24));
+    tone(c, 'triangle', 130.81, t, 0.9, 0.14);
+  } else if (mid.includes(rank)) {
+    // 溫暖大三和弦：C4 E4 G4 C5
+    const seq = [261.63, 329.63, 392.0, 523.25];
+    seq.forEach((f, i) => tone(c, 'sine', f, t + i * 0.16, i === seq.length - 1 ? 0.55 : 0.18, 0.22));
+  } else {
+    // 小調緩慢下行：A4 F4 D4 A3
+    const seq = [440.0, 349.23, 293.66, 220.0];
+    seq.forEach((f, i) => tone(c, 'triangle', f, t + i * 0.28, i === seq.length - 1 ? 0.7 : 0.3, 0.2));
+  }
+}

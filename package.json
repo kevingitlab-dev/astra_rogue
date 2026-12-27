@@ -1,0 +1,21 @@
+{
+  "name": "astra-rogue",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "verify": "tsx scripts/verify.mjs"
+  },
+  "dependencies": {
+    "chart.js": "^4.4.7",
+    "iztro": "^2.5.2"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3",
+    "vite": "^6.0.7"
+  }
+}
