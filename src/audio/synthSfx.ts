@@ -107,7 +107,7 @@ export function playCrit(): void {
   });
 }
 
-/** sawtooth 經低通 400Hz，220Hz 滑降至 130Hz（320ms）— 失敗。 */
+/** sawtooth 經低通 400Hz + 低頻震音，220Hz 滑降至 110Hz（360ms）— 失敗。 */
 export function playFail(): void {
   if (isMuted()) return;
   const c = getContext(); if (!c) return;
@@ -115,14 +115,30 @@ export function playFail(): void {
   const osc = c.createOscillator();
   osc.type = 'sawtooth';
   osc.frequency.setValueAtTime(220, t);
-  osc.frequency.exponentialRampToValueAtTime(130, t + 0.32);
+  osc.frequency.exponentialRampToValueAtTime(110, t + 0.36);
   const filter = c.createBiquadFilter();
   filter.type = 'lowpass';
-  filter.frequency.value = 400;
-  const g = envGain(c, 0.24, t, 0.01, 0.32);
+  filter.frequency.value = 380;
+  const g = envGain(c, 0.25, t, 0.01, 0.36);
   osc.connect(filter).connect(g);
   osc.start(t);
-  osc.stop(t + 0.36);
+  osc.stop(t + 0.4);
+  // 低沉共振底音
+  tone(c, 'sine', 95, t, 0.34, 0.24, 52);
+}
+
+/** 柔和星磬定音 — 成功／勉強達成。 */
+export function playSoftChime(isPartial = false): void {
+  if (isMuted()) return;
+  const c = getContext(); if (!c) return;
+  const t = now(c);
+  if (isPartial) {
+    tone(c, 'triangle', 440, t, 0.16, 0.16);
+    tone(c, 'sine', 392, t + 0.09, 0.26, 0.14);
+  } else {
+    tone(c, 'sine', 523.25, t, 0.16, 0.18);
+    tone(c, 'sine', 659.25, t + 0.08, 0.28, 0.18);
+  }
 }
 
 /** 結局凱旋：SSS/S/HIDDEN 大七和弦上行；A/B 溫暖大三和弦；C 小調緩慢下行。 */

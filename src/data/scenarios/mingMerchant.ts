@@ -1191,4 +1191,49 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
       },
     ],
   },
+  {
+    id: 'mm-swan-backlash',
+    scenarioId: 'ming-merchant',
+    title: '業力反噬・舊契討債',
+    category: 'BLACK_SWAN',
+    isKarmaBacklash: true,
+    once: true,
+    palaceAffinity: ['疾厄宮', '財帛宮'],
+    body: '先前強催命數換來的滔天商機終於反噬。連夜心悸與江南碼頭的失火急報同刻傳來，舊契本息一併催討，你必須立刻處置。',
+    choices: [
+      {
+        id: 'mm-swan-backlash-a',
+        label: '閉門休養舍利保命',
+        styleTag: '穩健',
+        checkStat: 'WIL',
+        difficulty: 58,
+        outcomes: {
+          SUCCESS: { text: '你及時止損調養氣血，風暴未再擴大。', resourceDelta: { CASH: -30, HP: 5, SAN: 4 } },
+          FAIL: { text: '閉門失了商機，身子亦虛耗甚重。', resourceDelta: { CASH: -55, HP: -10, SAN: -6 } },
+        },
+      },
+      {
+        id: 'mm-swan-backlash-b',
+        label: '散銀壓驚平息謠言',
+        styleTag: '豪賭',
+        checkStat: 'FIN',
+        difficulty: 66,
+        outcomes: {
+          SUCCESS: { text: '銀兩開路暫平眾怒，商號招牌得以留存。', resourceDelta: { CASH: -50, REP: 4 } },
+          FAIL: { text: '銀子散去卻未平風波，帳房赤字大增。', resourceDelta: { CASH: -85, HP: -12, SAN: -8 } },
+        },
+      },
+      {
+        id: 'mm-swan-backlash-c',
+        label: '請託行首出面緩頰',
+        styleTag: '人情',
+        checkStat: 'SOC',
+        difficulty: 60,
+        outcomes: {
+          SUCCESS: { text: '行首出面保你過關，反噬損失減至最小。', resourceDelta: { CASH: -25, REP: -5, SAN: 4 } },
+          FAIL: { text: '行首避之唯恐不及，你獨吞苦果。', resourceDelta: { HP: -12, SAN: -10, REP: -6 } },
+        },
+      },
+    ],
+  },
 ];

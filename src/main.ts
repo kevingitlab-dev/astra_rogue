@@ -1,4 +1,4 @@
-﻿import './styles/tokens.css';
+import './styles/tokens.css';
 import './styles/layout.css';
 import './styles/print.css';
 
@@ -6,7 +6,8 @@ import type { EventChoice, GameState, OutcomeTier, PlayerBirthInput, ScenarioId 
 import {
   createNewGame, resolveChoice, advanceYear, finishRun, checkEarlyTrigger,
   drawNextEvent, rerollCurrentEvent, recordAiResolution, getMatchedEnding,
-  EVENTS_PER_YEAR, lastAnnualNotes
+  EVENTS_PER_YEAR, lastAnnualNotes, ensureRelicState,
+  activateZiweiEdict, toggleKarmaBond, toggleTianjiBlind
 } from './engine/gameEngine';
 import { saveGame, loadGame, hasSave, clearSaveOnPlayerChoice, unlockEnding, unlockRelics, recordCompletedRun } from './engine/storage';
 import { renderSetup } from './ui/setupView';
@@ -22,6 +23,8 @@ import { adjudicateEvent, loadAiSettings } from './ai/storyteller';
 import { buildEventPrompt } from './export/promptBuilder';
 import { getEnding } from './data/endings';
 import { icon } from './ui/icons';
+import { ensureAstroBackground } from './ui/astroBackground';
+import { applyScenarioAttr, applyTheme as setThemeAttr, currentTheme, loadSavedTheme, type ThemeMode } from './ui/theme';
 
 type Screen = 'setup' | 'game' | 'ending';
 
@@ -31,17 +34,14 @@ let game: GameState | null = null;
 let aiEnabled = false;
 let endingRecorded = false;
 
-const THEME_KEY = 'astra-rogue-theme';
-
-function currentTheme(): 'dark' | 'light' {
-  return (document.body.dataset.theme as 'dark' | 'light') ?? 'dark';
-}
-
-function applyTheme(theme: 'dark' | 'light'): void {
-  document.body.dataset.theme = theme;
-  try { localStorage.setItem(THEME_KEY, theme); } catch { /* 私密模式 */ }
+function syncThemeIcon(theme: ThemeMode = currentTheme()): void {
   const btn = document.getElementById('theme-toggle');
   if (btn) btn.replaceChildren(icon(theme === 'dark' ? 'sun' : 'moon', 20));
+}
+
+function applyTheme(theme: ThemeMode): void {
+  setThemeAttr(theme, true);
+  syncThemeIcon(theme);
 }
 
 function syncSfxIcon(): void {
@@ -114,7 +114,7 @@ function ensureShell(): { main: HTMLElement } {
   main.id = 'screen-root';
 
   appRoot.append(header, main);
-  applyTheme(currentTheme());
+  syncThemeIcon(currentTheme());
   syncSfxIcon();
   return { main };
 }
@@ -167,7 +167,8 @@ function showYearBanner(isDecadalShift: boolean): void {
   overlay.appendChild(inner);
   overlay.addEventListener('click', e => { if (e.target === overlay) dismiss(); });
   document.body.appendChild(overlay);
-  requestAnimationFrame(() => overlay.classList.add('visible'));
+  void overlay.offsetHeight;
+  overlay.classList.add('visible');
 
   const timer = window.setTimeout(dismiss, isDecadalShift ? 1900 : 1500);
   function dismiss(): void {
@@ -182,6 +183,7 @@ function startRun(input: PlayerBirthInput, scenarioId: ScenarioId, withAi: boole
   aiEnabled = withAi;
   endingRecorded = false;
   game = createNewGame(input, scenarioId);
+  applyScenarioAttr(scenarioId);
   persist();
   screen = 'game';
   render();
@@ -194,6 +196,8 @@ function continueSave(): void {
     return;
   }
   game = loaded;
+  ensureRelicState(game);
+  applyScenarioAttr(loaded.scenarioId);
   aiEnabled = false;
   endingRecorded = loaded.phase === 'ENDING';
   screen = loaded.phase === 'ENDING' ? 'ending' : 'game';
@@ -329,10 +333,38 @@ function render(): void {
         if (rerollCurrentEvent(g)) {
           persist();
           render();
-          showToast('已消耗 1 次重抽天機。', { variant: 'info', durationMs: 2000 });
+          const doubleCrit = g.relicState?.tanlangDoubleCritEventId === g.currentEvent?.id;
+          showToast(
+            doubleCrit ? '已消耗 1 次重抽天機；貪狼博弈觸發：高難事件大成功獎勵 ×2！' : '已消耗 1 次重抽天機。',
+            { variant: doubleCrit ? 'success' : 'info', durationMs: doubleCrit ? 3200 : 2000 }
+          );
         } else {
           showToast('沒有可用的重抽次數。', { variant: 'warn' });
         }
+      },
+      onActivateZiwei: () => {
+        const res = activateZiweiEdict(g);
+        persist();
+        render();
+        showToast(res.message, { variant: res.ok ? 'success' : 'warn', durationMs: 4200 });
+      },
+      onToggleKarmaBond: () => {
+        const armed = toggleKarmaBond(g);
+        persist();
+        render();
+        showToast(
+          armed ? '業力債券已上膛：下次檢定透支 15 健康並鎖定大成功！' : '已取消業力透支。',
+          { variant: armed ? 'warn' : 'info', durationMs: 2400 }
+        );
+      },
+      onToggleTianjiBlind: () => {
+        const blind = toggleTianjiBlind(g);
+        persist();
+        render();
+        showToast(
+          blind ? '盲測模式開啟：隱藏幾成把握與算式，大成功門檻放寬 +12%。' : '已恢復一般檢定顯示。',
+          { variant: blind ? 'success' : 'info', durationMs: 2400 }
+        );
       },
       onOpenCodex: () => openCodex(false)
     });
@@ -375,12 +407,9 @@ function render(): void {
 }
 
 /* ───────── 啟動 ───────── */
-try {
-  const saved = localStorage.getItem(THEME_KEY);
-  applyTheme(saved === 'light' ? 'light' : 'dark');
-} catch {
-  applyTheme('dark');
-}
+ensureAstroBackground();
+applyTheme(loadSavedTheme());
+applyScenarioAttr('taipei-2027');
 
 document.addEventListener('pointerdown', () => unlockAudio(), { once: true });
 render();

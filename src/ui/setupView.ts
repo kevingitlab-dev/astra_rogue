@@ -5,8 +5,9 @@ import { loadAiSettings, saveAiSettings, testOllamaConnection, OLLAMA_CORS_COMMA
 import { showToast } from './toast';
 import { unlockAudio } from '../audio/synthSfx';
 import { STAT_LABEL } from '../engine/gameEngine';
-import { withIcon } from './icons';
+import { withIcon, icon } from './icons';
 import { SCENARIO_ART } from './scenarioArt';
+import { applyScenarioAttr } from './theme';
 
 export interface SetupCallbacks {
   onStart: (input: PlayerBirthInput, scenarioId: ScenarioId, aiEnabled: boolean) => void;
@@ -44,7 +45,7 @@ export function renderSetup(container: HTMLElement, callbacks: SetupCallbacks, o
   const kicker = el('div', 'hero-kicker', '紫微斗數 × ROGUELIKE × 人生模擬');
   const title = el('h1', 'hero-title');
   title.append('星命紀元');
-  const sub = el('div', 'hero-subtitle', 'A S T R A   R O G U E');
+  const sub = el('div', 'hero-subtitle', 'ASTRA ROGUE');
   const lede = el('p', 'hero-lede', '輸入真實生辰，讓命盤替你抽出十年流年四化的牌。每個選擇都有取捨，每張牌都是一次檢定——你要寫的不是結局，是劇本。');
   hero.append(kicker, title, sub, lede);
   container.appendChild(hero);
@@ -322,6 +323,9 @@ export function renderSetup(container: HTMLElement, callbacks: SetupCallbacks, o
     b.addEventListener('click', () => {
       scenarioId = s.id;
       scenarioBtns.forEach(x => x.classList.toggle('active', x === b));
+      const mode = applyScenarioAttr(s.id, { autoTheme: true });
+      const themeBtn = document.getElementById('theme-toggle');
+      if (themeBtn) themeBtn.replaceChildren(icon(mode === 'dark' ? 'sun' : 'moon', 20));
     });
     scenarioBtns.push(b);
     scenarioGrid.appendChild(b);

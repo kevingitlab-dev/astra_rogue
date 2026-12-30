@@ -93,11 +93,11 @@ function drawScenarioBadge(ctx: CanvasRenderingContext2D, x: number, y: number, 
 }
 
 const STAT_LABELS: Array<{ key: 'DEC' | 'FIN' | 'SOC' | 'WIL' | 'LUK'; label: string }> = [
-  { key: 'DEC', label: '決斷 DEC' },
-  { key: 'FIN', label: '財經 FIN' },
-  { key: 'SOC', label: '社交 SOC' },
-  { key: 'WIL', label: '意志 WIL' },
-  { key: 'LUK', label: '氣運 LUK' }
+  { key: 'DEC', label: '決斷' },
+  { key: 'FIN', label: '財經' },
+  { key: 'SOC', label: '社交' },
+  { key: 'WIL', label: '意志' },
+  { key: 'LUK', label: '氣運' }
 ];
 
 function drawRadar(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number, stats: Record<string, number>): void {
@@ -170,7 +170,7 @@ function drawDualLine(ctx: CanvasRenderingContext2D, x: number, y: number, w: nu
   ctx.fillStyle = GOLD;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText(`十年資產曲線（CASH・${unit}）＆ 心智（SAN）`, x + 18, y + 32);
+  ctx.fillText(`十年資產曲線（資金・${unit}）＆ 心智`, x + 18, y + 32);
 
   const plotX = x + 24, plotY = y + 56, plotW = w - 48, plotH = h - 96;
   if (history.length >= 2) {
@@ -211,7 +211,7 @@ function drawDualLine(ctx: CanvasRenderingContext2D, x: number, y: number, w: nu
     ctx.textAlign = 'right';
     ctx.fillText(fmtCash(cashVals[cashVals.length - 1], unit), lastX, plotY + plotH + 22);
     ctx.fillStyle = CYAN;
-    ctx.fillText(`SAN ${sanVals[sanVals.length - 1]}`, lastX - 110, plotY + plotH + 22);
+    ctx.fillText(`心智 ${sanVals[sanVals.length - 1]}`, lastX - 110, plotY + plotH + 22);
     ctx.fillStyle = TEXT_DIM;
     ctx.textAlign = 'left';
     ctx.fillText(String(history[0].year), plotX, plotY + plotH + 22);
@@ -254,7 +254,7 @@ function drawHighlightCard(ctx: CanvasRenderingContext2D, x: number, y: number, 
   ctx.font = '600 18px "Microsoft JhengHei", sans-serif';
   const sign = hl.deltaCash >= 0 ? '+' : '';
   const repSign = hl.deltaRep >= 0 ? '+' : '';
-  ctx.fillText(`CASH ${sign}${hl.deltaCash}${unit}　REP ${repSign}${hl.deltaRep}`, x + 124, y + h - 18);
+  ctx.fillText(`資金 ${sign}${hl.deltaCash}${unit}　聲望 ${repSign}${hl.deltaRep}`, x + 124, y + h - 18);
   ctx.restore();
 }
 

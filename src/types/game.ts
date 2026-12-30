@@ -29,6 +29,7 @@ export interface NatalProfileSummary {
   fiveElementsClass: string;     // 如 "土五局"
   lifePalaceStars: string[];     // 如 ["武曲", "破軍"]
   isEmptyLifePalace: boolean;
+  emptyPalaces?: string[];       // 本命盤所有無主星之空宮
   natalTrait: NatalTrait;
   karmaPalace: string;           // 生年化忌落宮，如 "僕役宮"
   karmaStar: string;             // 生年化忌主星，如 "天同"
@@ -45,6 +46,7 @@ export interface Relic {
   description: string;
   statBonuses?: Partial<Record<StatKey, number>>;
   annualEffects?: Partial<Record<ResourceKey, number>>;
+  isRuleRelic?: boolean;
   specialTag?:
     | 'IMMUNE_BETRAYAL'
     | 'EXTRA_REROLL'
@@ -52,6 +54,22 @@ export interface Relic {
     | 'SAN_RECOVERY'
     | 'CRIT_BOOST'
     | 'KARMA_AWAKENED';
+}
+
+export interface RelicRuleState {
+  pojunBoostYearIndex: number | null;
+  tianliangCharges: number;
+  tianliangPenaltyYearIndex: number | null;
+  tanlangDoubleCritEventId: string | null;
+  taiyinShadow: number;
+  tianjiBlindMode: boolean;
+  karmaBondArmed: boolean;
+  karmaBacklashDueYearIndex: number | null;
+  ziweiShiftedYearIndex: number | null;
+  ziweiShiftedPalace: string | null;
+  lianzhenStreak: number;
+  abacusFinBoostFromYearIndex: number | null;
+  abacusBoostActiveYearIndex: number | null;
 }
 
 export interface YearHoroscopeContext {
@@ -69,6 +87,7 @@ export interface YearHoroscopeContext {
   jiStar: string;
   yearModifierText: string;
   statModifiers: Partial<Record<StatKey, number>>;
+  cancelledStats?: StatKey[];
 }
 
 export interface EventOutcome {
@@ -89,6 +108,11 @@ export interface EventChoice {
   difficulty?: number;           // 45..88
   requiredRelicId?: string;      // 持有特定遺物才顯示的金色隱藏選項
   requiredMinCash?: number;
+  requiredFlags?: string[];
+  requireAnyFlags?: string[];
+  excludeFlags?: string[];
+  bonusSuccessRate?: number;     // 額外勝率加成（如因果鐵證 +25）
+  immuneSanLoss?: boolean;       // 免除心智懲罰
   outcomes: {
     CRIT?: EventOutcome;
     SUCCESS: EventOutcome;
@@ -97,21 +121,37 @@ export interface EventChoice {
   };
 }
 
+export interface DynamicDifficultyRule {
+  flag: string;
+  delta: number;
+  doubleCritReward?: boolean;
+  note: string;
+}
+
 export interface EventCard {
   id: string;
   scenarioId: ScenarioId;
   title: string;
   category: 'CAREER' | 'WEALTH' | 'RELATIONSHIP' | 'HEALTH' | 'KARMA_TRIAL' | 'BLACK_SWAN';
   palaceAffinity?: string[];     // 如 ["官祿宮", "財帛宮"]
+  palace?: string | string[];    // 因果鏈／規則遺物對應宮位
+  arcId?: string;
+  stage?: 1 | 2 | 3;
+  yearRange?: [number, number];  // 1-based 年份範圍（例 [1,1], [3,4], [5,8]）
   karmaPalaceTarget?: string[];  // 僅 KARMA_TRIAL 使用
   once?: boolean;
   minYearIndex?: number;         // 0..9
   maxYearIndex?: number;         // 0..9
   requiredFlags?: string[];
+  requireAnyFlags?: string[];
   /** 任一旗標存在則排除此卡（用於因果連動，如已有伴侶不再抽到單身邀約） */
   forbiddenFlags?: string[];
+  excludeFlags?: string[];
+  unlockRelicBonus?: string;
+  dynamicDifficultyFlags?: DynamicDifficultyRule[];
+  isKarmaBacklash?: boolean;
   body: string;                  // 60..110 字
-  choices: EventChoice[];        // 3 個基本選項（可加第 4 個遺物隱藏選項）
+  choices: EventChoice[];        // 3 個基本選項（可加第 4 個遺物／因果隱藏選項）
 }
 
 export interface ChronicleEntry {
@@ -164,6 +204,7 @@ export interface GameState {
   resources: Record<ResourceKey, number>;
   karmaAwakened: boolean;
   relicIds: string[];
+  relicState?: RelicRuleState;
   flags: string[];
   seenEventIds: string[];
   currentHoroscope: YearHoroscopeContext;
@@ -173,7 +214,10 @@ export interface GameState {
     tier: OutcomeTier;
     rollValue: number;
     successRate: number;
+    critRate?: number;
+    noPartial?: boolean;
     outcome: EventOutcome;
+    notes?: string[];
     isAiGenerated?: boolean;
   } | null;
   matchedEndingId: string | null;

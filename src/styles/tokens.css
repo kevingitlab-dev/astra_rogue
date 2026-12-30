@@ -1,59 +1,280 @@
-/* 星命紀元 ASTRA ROGUE — 雙主題 Design Tokens */
+/* 星命紀元 ASTRA ROGUE — 雙主題 × 三大副本 Design Tokens */
 
+:root {
+  --font-serif: "Noto Serif TC", "PMingLiU", "Microsoft JhengHei", serif;
+  --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --radius-lg: 14px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+  --transition: 220ms cubic-bezier(0.4, 0, 0.2, 1);
+  /* 全站統一 z-index 層級規範 */
+  --z-bg: 0;
+  --z-card: 10;
+  --z-hud: 30;
+  --z-toast: 50;
+  --z-modal: 100;
+}
+
+/* ───────── 基礎雙主題（預設：台北 2027 語彙） ───────── */
 :root,
 [data-theme="dark"] {
   --bg-base: #0b1020;
-  --bg-card: #131b31;
-  --bg-elevated: #1c2744;
-  --border-subtle: rgba(212, 175, 55, 0.22);
-  --border-strong: rgba(229, 193, 88, 0.55);
+  --bg-card: rgba(19, 27, 46, 0.88);
+  --bg-elevated: rgba(28, 39, 68, 0.92);
+  --border-subtle: rgba(229, 184, 105, 0.22);
+  --border-strong: rgba(229, 184, 105, 0.56);
   --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --accent-gold: #e5c158;
-  --accent-gold-soft: #f5d67a;
+  --text-secondary: #a1aec4;
+  --accent-gold: #e5b869;
+  --accent-gold-soft: #f5d896;
+  --accent-title-end: #8a6a1c;
   --accent-cyan: #38bdf8;
-  --accent-emerald: #34d399;
-  --accent-rose: #fb7185;
+  --accent-emerald: #2dd4bf;
+  --accent-rose: #f87171;
   --accent-violet: #c084fc;
   --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55);
-  --shadow-gold: 0 0 32px rgba(229, 193, 88, 0.28);
+  --shadow-gold: 0 0 32px rgba(229, 184, 105, 0.26);
   --overlay-backdrop: rgba(4, 8, 20, 0.78);
   --chart-grid: rgba(148, 163, 184, 0.15);
+  --btn-primary-bg: #e5b869;
+  --btn-primary-hover-bg: #f0cb82;
+  --btn-primary-fg: #0f172a;
+  --btn-primary-border: #f5d896;
+  --btn-accent-bg: linear-gradient(180deg, #164e63, #0e7490);
+  --btn-accent-fg: #f0fdff;
+  --btn-accent-border: rgba(56, 189, 248, 0.45);
+  /* 跨副本四化固定語意色（深色） */
+  --mutagen-lu: #2dd4bf;
+  --mutagen-quan: #f87171;
+  --mutagen-ke: #60a5fa;
+  --mutagen-ji: #c084fc;
+  --bg-texture:
+    radial-gradient(960px 540px at 82% -8%, rgba(56, 189, 248, 0.11), transparent 62%),
+    radial-gradient(760px 500px at 8% 28%, rgba(220, 88, 66, 0.09), transparent 60%),
+    radial-gradient(rgba(229, 184, 105, 0.08) 1px, transparent 1px);
+  --bg-texture-size: auto, auto, 22px 22px;
+  --astro-opacity: 0.11;
   color-scheme: dark;
 }
 
 [data-theme="light"] {
   --bg-base: #f7f4ec;
-  --bg-card: #ffffff;
+  --bg-card: rgba(255, 253, 248, 0.94);
   --bg-elevated: #efeadd;
   --border-subtle: #d6cebd;
-  --border-strong: #b8a77a;
+  --border-strong: #a68b5b;
   --text-primary: #1e293b;
   --text-secondary: #475569;
-  --accent-gold: #a16207;
-  --accent-gold-soft: #ca8a04;
+  --accent-gold: #8a5205;
+  --accent-gold-soft: #a16207;
+  --accent-title-end: #4a3519;
   --accent-cyan: #0369a1;
-  --accent-emerald: #047857;
-  --accent-rose: #be123c;
-  --accent-violet: #7c3aed;
-  --shadow-lg: 0 20px 44px rgba(30, 41, 59, 0.18);
-  --shadow-gold: 0 0 28px rgba(161, 98, 7, 0.22);
-  --overlay-backdrop: rgba(30, 27, 20, 0.55);
+  --accent-emerald: #0f766e;
+  --accent-rose: #b91c1c;
+  --accent-violet: #7e22ce;
+  --shadow-lg: 0 20px 44px rgba(30, 41, 59, 0.14);
+  --shadow-gold: 0 0 28px rgba(74, 53, 25, 0.18);
+  --overlay-backdrop: rgba(30, 27, 20, 0.62);
   --chart-grid: rgba(71, 85, 105, 0.2);
+  --btn-primary-bg: #4a3519;
+  --btn-primary-hover-bg: #5c4321;
+  --btn-primary-fg: #fdf8ef;
+  --btn-primary-border: #8c6a38;
+  --btn-accent-bg: #0c4a6e;
+  --btn-accent-fg: #f0f9ff;
+  --btn-accent-border: #0369a1;
+  /* 跨副本四化固定語意色（淺色調深高對比） */
+  --mutagen-lu: #0f766e;
+  --mutagen-quan: #b91c1c;
+  --mutagen-ke: #1d4ed8;
+  --mutagen-ji: #7e22ce;
+  --bg-texture:
+    radial-gradient(960px 520px at 84% -6%, rgba(140, 106, 56, 0.10), transparent 62%),
+    radial-gradient(760px 480px at 6% 32%, rgba(3, 105, 161, 0.06), transparent 60%),
+    radial-gradient(rgba(74, 53, 25, 0.08) 1px, transparent 1px);
+  --bg-texture-size: auto, auto, 22px 22px;
+  --astro-opacity: 0.09;
   color-scheme: light;
 }
 
-:root {
-  --font-serif: "Noto Serif TC", "PMingLiU", "Microsoft JhengHei", serif;
-  --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
-  --radius-lg: 20px;
-  --radius-md: 14px;
-  --radius-sm: 10px;
-  --transition: 220ms cubic-bezier(0.4, 0, 0.2, 1);
-  /* 全站統一 z-index 層級規範 */
-  --z-header: 20;
-  --z-toast: 40;
-  --z-backdrop: 50;
-  --z-drawer: 60;
-  --z-overlay: 70;
+/* ───────── 副本一：台北 2027（雨夜深藏青・都會霓虹＋廟宇暖紅微光・點狀網格） ───────── */
+[data-scenario="taipei-2027"] {
+  --radius-lg: 14px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+}
+
+[data-scenario="taipei-2027"][data-theme="dark"] {
+  --bg-base: #0b1020;
+  --bg-card: rgba(19, 27, 46, 0.88);
+  --bg-elevated: rgba(28, 39, 68, 0.92);
+  --accent-gold: #e5b869;
+  --accent-gold-soft: #f5d896;
+  --accent-title-end: #9d6b26;
+  --btn-primary-bg: #e5b869;
+  --btn-primary-hover-bg: #f1cc86;
+  --btn-primary-fg: #0f172a;
+  --btn-primary-border: #f5d896;
+  --bg-texture:
+    radial-gradient(1000px 560px at 82% -10%, rgba(56, 189, 248, 0.13), transparent 62%),
+    radial-gradient(760px 500px at 6% 24%, rgba(220, 74, 56, 0.10), transparent 58%),
+    radial-gradient(640px 420px at 50% 102%, rgba(229, 184, 105, 0.08), transparent 60%),
+    radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+  --bg-texture-size: auto, auto, auto, 22px 22px;
+}
+
+[data-scenario="taipei-2027"][data-theme="light"] {
+  --btn-primary-bg: #4a3519;
+  --btn-primary-hover-bg: #5c4321;
+  --btn-primary-fg: #fdf8ef;
+  --btn-primary-border: #8c6a38;
+}
+
+/* ───────── 副本二：大明商海（泛黃宣紙・硃砂暗紅・橫紋材質・方正 6px） ───────── */
+[data-scenario="ming-commerce"] {
+  --radius-lg: 6px;
+  --radius-md: 6px;
+  --radius-sm: 4px;
+}
+
+[data-scenario="ming-commerce"][data-theme="light"] {
+  --bg-base: #f3ebdc;
+  --bg-card: rgba(252, 248, 240, 0.92);
+  --bg-elevated: #e8dec8;
+  --border-subtle: #cfc0a3;
+  --border-strong: #9f7e52;
+  --text-primary: #2c1e12;
+  --text-secondary: #5c4632;
+  --accent-gold: #8c2d23;
+  --accent-gold-soft: #a83c30;
+  --accent-title-end: #521812;
+  --accent-cyan: #1d4ed8;
+  --accent-emerald: #0f766e;
+  --accent-rose: #b91c1c;
+  --accent-violet: #7e22ce;
+  --shadow-lg: 0 18px 38px rgba(62, 42, 22, 0.14);
+  --shadow-gold: 0 0 24px rgba(140, 45, 35, 0.22);
+  --overlay-backdrop: rgba(34, 24, 14, 0.62);
+  --btn-primary-bg: #8c2d23;
+  --btn-primary-hover-bg: #a3362b;
+  --btn-primary-fg: #fdf7ec;
+  --btn-primary-border: #6e2018;
+  --mutagen-lu: #0f766e;
+  --mutagen-quan: #b91c1c;
+  --mutagen-ke: #1d4ed8;
+  --mutagen-ji: #7e22ce;
+  --bg-texture:
+    radial-gradient(900px 500px at 86% -8%, rgba(140, 45, 35, 0.08), transparent 62%),
+    radial-gradient(760px 460px at 10% 30%, rgba(138, 106, 28, 0.08), transparent 60%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(104, 78, 46, 0.035) 0px,
+      rgba(104, 78, 46, 0.035) 1px,
+      transparent 1px,
+      transparent 9px
+    );
+  --bg-texture-size: auto, auto, 100% 9px;
+  --astro-opacity: 0.08;
+}
+
+[data-scenario="ming-commerce"][data-theme="dark"] {
+  --bg-base: #16110d;
+  --bg-card: rgba(32, 24, 18, 0.90);
+  --bg-elevated: #2c2017;
+  --border-subtle: rgba(217, 119, 87, 0.26);
+  --border-strong: rgba(217, 119, 87, 0.56);
+  --text-primary: #f6ede0;
+  --text-secondary: #c4b299;
+  --accent-gold: #df8262;
+  --accent-gold-soft: #f2aa8e;
+  --accent-title-end: #8c2d23;
+  --btn-primary-bg: #9e3328;
+  --btn-primary-hover-bg: #b43d31;
+  --btn-primary-fg: #fdf7ec;
+  --btn-primary-border: #d97757;
+  --shadow-gold: 0 0 28px rgba(158, 51, 40, 0.35);
+  --bg-texture:
+    radial-gradient(900px 520px at 80% -10%, rgba(158, 51, 40, 0.16), transparent 60%),
+    radial-gradient(760px 460px at 12% 35%, rgba(180, 128, 52, 0.10), transparent 60%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(225, 198, 158, 0.03) 0px,
+      rgba(225, 198, 158, 0.03) 1px,
+      transparent 1px,
+      transparent 9px
+    );
+  --bg-texture-size: auto, auto, 100% 9px;
+}
+
+/* ───────── 副本三：霓虹九龍 2099（玄黑・青紫光暈・電子青・2px・掃描線） ───────── */
+[data-scenario="kowloon-2099"] {
+  --radius-lg: 2px;
+  --radius-md: 2px;
+  --radius-sm: 2px;
+}
+
+[data-scenario="kowloon-2099"][data-theme="dark"] {
+  --bg-base: #06070d;
+  --bg-card: rgba(13, 17, 30, 0.86);
+  --bg-elevated: rgba(20, 26, 46, 0.92);
+  --border-subtle: rgba(34, 211, 238, 0.25);
+  --border-strong: rgba(34, 211, 238, 0.65);
+  --text-primary: #ecfeff;
+  --text-secondary: #9bb4c4;
+  --accent-gold: #22d3ee;
+  --accent-gold-soft: #67e8f9;
+  --accent-title-end: #a855f7;
+  --accent-cyan: #22d3ee;
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.72);
+  --shadow-gold: 0 0 32px rgba(34, 211, 238, 0.30);
+  --overlay-backdrop: rgba(2, 4, 10, 0.84);
+  --btn-primary-bg: #22d3ee;
+  --btn-primary-hover-bg: #54e0f5;
+  --btn-primary-fg: #041016;
+  --btn-primary-border: #67e8f9;
+  --btn-accent-bg: linear-gradient(180deg, #581c87, #7e22ce);
+  --btn-accent-fg: #faf5ff;
+  --btn-accent-border: rgba(192, 132, 252, 0.55);
+  --bg-texture:
+    radial-gradient(920px 540px at 84% -8%, rgba(34, 211, 238, 0.14), transparent 60%),
+    radial-gradient(780px 520px at 10% 34%, rgba(168, 85, 247, 0.14), transparent 58%),
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.024) 0px,
+      rgba(255, 255, 255, 0.024) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  --bg-texture-size: auto, auto, 100% 4px;
+  --astro-opacity: 0.12;
+}
+
+[data-scenario="kowloon-2099"][data-theme="light"] {
+  --bg-base: #edf4f7;
+  --bg-card: rgba(255, 255, 255, 0.92);
+  --bg-elevated: #dfeaf0;
+  --border-subtle: #b6ccd6;
+  --border-strong: #0e7490;
+  --text-primary: #0f2027;
+  --text-secondary: #37515e;
+  --accent-gold: #0b4f60;
+  --accent-gold-soft: #0e7490;
+  --accent-title-end: #581c87;
+  --accent-cyan: #0e7490;
+  --btn-primary-bg: #0b4f60;
+  --btn-primary-hover-bg: #0e6378;
+  --btn-primary-fg: #f0fdff;
+  --btn-primary-border: #0e7490;
+  --shadow-gold: 0 0 22px rgba(14, 116, 144, 0.22);
+  --bg-texture:
+    radial-gradient(900px 500px at 84% -8%, rgba(14, 116, 144, 0.09), transparent 60%),
+    radial-gradient(760px 460px at 8% 30%, rgba(126, 34, 206, 0.06), transparent 60%),
+    repeating-linear-gradient(
+      180deg,
+      rgba(11, 79, 96, 0.028) 0px,
+      rgba(11, 79, 96, 0.028) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  --bg-texture-size: auto, auto, 100% 4px;
 }

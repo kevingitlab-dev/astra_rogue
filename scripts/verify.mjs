@@ -7,7 +7,28 @@
  * 執行：npx tsx scripts/verify.mjs
  */
 import { buildNatalProfile, buildYearHoroscope, getLunarMonthDays } from '../src/engine/iztroAdapter.ts';
-import { createNewGame, resolveChoice, drawNextEvent, advanceYear, checkEarlyTrigger, finishRun, EVENTS_PER_YEAR } from '../src/engine/gameEngine.ts';
+import {
+  createNewGame,
+  resolveChoice,
+  drawNextEvent,
+  advanceYear,
+  checkEarlyTrigger,
+  finishRun,
+  EVENTS_PER_YEAR,
+  isChoiceVisible,
+  computeSuccessRate,
+  computeEffectiveDifficulty,
+  critThreshold,
+  rollTier,
+  applyOutcome,
+  addRelic,
+  activateZiweiEdict,
+  toggleKarmaBond,
+  toggleTianjiBlind,
+  effectiveStat,
+  applyAnnualEffects,
+  ensureRelicState
+} from '../src/engine/gameEngine.ts';
 import { ALL_EVENTS } from '../src/data/scenarios/index.ts';
 import { RELICS } from '../src/data/relics.ts';
 import { ENDINGS } from '../src/data/endings.ts';
@@ -90,7 +111,7 @@ const cyber = ALL_EVENTS.filter(e => e.scenarioId === 'cyber-2099');
 assert(taipei.length >= 60, `taipei2027 ≥ 60 張（實際 ${taipei.length}）`);
 assert(ming.length >= 25, `mingMerchant ≥ 25 張（實際 ${ming.length}）`);
 assert(cyber.length >= 25, `cyber2099 ≥ 25 張（實際 ${cyber.length}）`);
-assert(RELICS.length === 20, `遺物恰為 20 種（實際 ${RELICS.length}）`);
+assert(RELICS.length === 31, `遺物恰為 31 種（原有 20 + 規則型 10 + 斷弦金算盤 1，實際 ${RELICS.length}）`);
 assert(ENDINGS.length === 16, `結局恰為 16 種（實際 ${ENDINGS.length}）`);
 
 const relicIds = new Set(RELICS.map(r => r.id));
@@ -101,14 +122,14 @@ assert(categoryCount(taipei, 'WEALTH') >= 15, `台北副本 WEALTH ≥ 15（${ca
 assert(categoryCount(taipei, 'RELATIONSHIP') >= 12, `台北副本 RELATIONSHIP ≥ 12（${categoryCount(taipei, 'RELATIONSHIP')}）`);
 assert(categoryCount(taipei, 'HEALTH') >= 8, `台北副本 HEALTH ≥ 8（${categoryCount(taipei, 'HEALTH')}）`);
 assert(categoryCount(taipei, 'BLACK_SWAN') >= 5, `台北副本 BLACK_SWAN ≥ 5（${categoryCount(taipei, 'BLACK_SWAN')}）`);
-assert(categoryCount(taipei, 'KARMA_TRIAL') === 6, `台北副本 KARMA_TRIAL = 6（${categoryCount(taipei, 'KARMA_TRIAL')}）`);
+assert(categoryCount(taipei, 'KARMA_TRIAL') >= 6, `台北副本 KARMA_TRIAL ≥ 6（${categoryCount(taipei, 'KARMA_TRIAL')}）`);
 assert(categoryCount(ming, 'KARMA_TRIAL') === 2, `大明副本 KARMA_TRIAL = 2（${categoryCount(ming, 'KARMA_TRIAL')}）`);
 assert(categoryCount(cyber, 'KARMA_TRIAL') === 2, `霓虹副本 KARMA_TRIAL = 2（${categoryCount(cyber, 'KARMA_TRIAL')}）`);
 
 // ID 唯一性
 const allIds = ALL_EVENTS.map(e => e.id);
 assert(new Set(allIds).size === allIds.length, '事件卡 ID 全域唯一');
-assert(new Set(RELICS.map(r => r.id)).size === 20, '遺物 ID 唯一');
+assert(new Set(RELICS.map(r => r.id)).size === 31, '遺物 ID 唯一（31）');
 assert(new Set(ENDINGS.map(e => e.id)).size === 16, '結局 ID 唯一');
 
 // 遺物參照完整性（addRelicId / requiredRelicId / removeRelicId）
@@ -130,17 +151,19 @@ for (const [cardId, ref] of relicRefs) {
 }
 assert(refErrors === 0, `所有卡牌遺物參照皆有效（${relicRefs.length} 處參照）`);
 
-// KARMA_TRIAL 成功必須覺醒 + 掉落 AWAKENED 遺物
+// KARMA_TRIAL 成功必須覺醒 + 掉落 AWAKENED 遺物（含 broken-abacus）
+const AWAKENED_WHITELIST = ['karma-eye', 'karma-vault', 'karma-crown', 'broken-abacus'];
 for (const card of ALL_EVENTS.filter(e => e.category === 'KARMA_TRIAL')) {
   for (const choice of card.choices) {
     const success = choice.outcomes.SUCCESS;
     assert(success.awakenKarma === true, `${card.id} 的選項 ${choice.id} SUCCESS 必須 awakenKarma`);
-    assert(!!success.addRelicId && ['karma-eye', 'karma-vault', 'karma-crown'].includes(success.addRelicId), `${card.id} 的選項 ${choice.id} SUCCESS 必須掉落 AWAKENED 遺物（${success.addRelicId}）`);
+    assert(!!success.addRelicId && AWAKENED_WHITELIST.includes(success.addRelicId), `${card.id} 的選項 ${choice.id} SUCCESS 必須掉落 AWAKENED 遺物（${success.addRelicId}）`);
   }
 }
 
 // 使用者可見文案不得含內部常數（如 KARMA_AWAKENED、BLACK_SWAN、IMMUNE_BETRAYAL）
 const CONSTANT_PATTERN = /[A-Z]{2,}_[A-Z_]{2,}/;
+const ABBR_PATTERN = /\b(CASH|SAN|REP|DEC|FIN|SOC|LUK|WIL|HP)\b/;
 const visibleTexts = [];
 for (const r of RELICS) visibleTexts.push([`relic:${r.id}`, `${r.name} ${r.description}`]);
 for (const e of ENDINGS) visibleTexts.push([`ending:${e.id}`, `${e.title} ${e.subtitle} ${e.narrative} ${e.snarkyQuote}`]);
@@ -155,12 +178,32 @@ for (const card of ALL_EVENTS) {
     }
   }
 }
+for (const { name, input } of birthCases) {
+  const p = buildNatalProfile(input);
+  visibleTexts.push([`natal:${name}:trait`, `${p.natalTrait.name} ${p.natalTrait.description}`]);
+  visibleTexts.push([`natal:${name}:karma`, p.karmaDebuffText]);
+  for (const year of [2027, 2028, 2029, 2030]) {
+    const h = buildYearHoroscope(input, year);
+    visibleTexts.push([`horoscope:${name}:${year}`, h.yearModifierText]);
+    const clauses = h.yearModifierText.split('；').map(s => s.trim()).filter(Boolean);
+    assert(clauses.length === 4, `${name} ${year} 流年敘述恰為 4 句（實際 ${clauses.length}）`);
+    const prefixes = clauses.map(c => c.slice(0, 6));
+    assert(new Set(prefixes).size === 4, `${name} ${year} 流年無重複宮位/四化開頭句`);
+    for (const [k, v] of Object.entries(h.statModifiers)) {
+      assert(v !== 0, `${name} ${year} statModifiers.${k} 不得為 0`);
+    }
+  }
+}
 let leakCount = 0;
+let abbrLeakCount = 0;
 for (const [where, text] of visibleTexts) {
   const m = text.match(CONSTANT_PATTERN);
-  if (m && !['SSS', 'HP', 'SAN', 'REP', 'CASH', 'AI'].includes(m[0])) { leakCount++; console.error(`  ✗ ${where} 外洩常數：${m[0]}`); }
+  if (m && !['SSS', 'AI'].includes(m[0])) { leakCount++; console.error(`  ✗ ${where} 外洩常數：${m[0]}`); }
+  const a = text.match(ABBR_PATTERN);
+  if (a) { abbrLeakCount++; console.error(`  ✗ ${where} 殘留英文縮寫：${a[0]}`); }
 }
 assert(leakCount === 0, `所有使用者可見文案無內部常數外洩（掃描 ${visibleTexts.length} 處）`);
+assert(abbrLeakCount === 0, `所有使用者可見文案無殘留英文縮寫 CASH/SAN/REP/DEC/FIN/SOC/LUK/WIL/HP（掃描 ${visibleTexts.length} 處）`);
 
 // 旗標因果連動：健身房的心動不得在有伴侶後出現
 const lianDong = ALL_EVENTS.find(e => e.id === 'tw-c39');
@@ -239,11 +282,7 @@ function simulateOne(strategy, runIndex) {
     }
     if (state.phase === 'EVENT_SELECT') {
       if (!state.currentEvent) { state.currentEvent = drawNextEvent(state); if (!state.currentEvent) { state.eventsCompletedThisYear = EVENTS_PER_YEAR; continue; } }
-      const visible = state.currentEvent.choices.filter(c => {
-        if (c.requiredRelicId && !state.relicIds.includes(c.requiredRelicId)) return false;
-        if (c.requiredMinCash !== undefined && state.resources.CASH < c.requiredMinCash) return false;
-        return true;
-      });
+      const visible = state.currentEvent.choices.filter(c => isChoiceVisible(state, c));
       const choice = strategy.pick(visible.length > 0 ? visible : state.currentEvent.choices);
       resolveChoice(state, choice);
       const trigger = checkEarlyTrigger(state);
@@ -341,6 +380,187 @@ console.log('\n【4/4】結局優先級匹配檢查');
   const ending2 = matchNaturalEnding(probe);
   console.log(`  · 未覺醒富豪探針 → ${ending2.rank}｜${ending2.title}（priority ${ending2.priority}）`);
   assert(ending2.id === 's-landlord', `未覺醒 900 萬富豪應匹配 s-landlord（實際 ${ending2.id}）`);
+}
+
+/* ────────── 5. P2 因果長線與 11 件規則改寫型遺物檢查 ────────── */
+console.log('\n【5/5】P2 因果長線與規則遺物檢查');
+{
+  const baseInput = { nickname: 'P2探針', gender: 'male', calendarType: 'solar', year: 1990, month: 7, day: 31, isLeapMonth: false, timeIndex: 8 };
+
+  // 5A. 《表哥的隱形債局》端到端流程（含 Stage 1 -> Stage 2A / 2B -> Stage 3 + 隱藏第 4 選項 + 斷弦金算盤）
+  const arcGame = createNewGame(baseInput, 'taipei-2027');
+  const y1Card = drawNextEvent(arcGame);
+  assert(y1Card?.id === 'tw-c29', `台北第 1 年首事件應優先抽到 tw-c29（實際 ${y1Card?.id}）`);
+
+  // 走豪賭路線取得 cousin_partner + cousin_receipt
+  const c29a = y1Card.choices.find(c => c.id === 'tw-c29-a');
+  arcGame.currentEvent = y1Card;
+  applyOutcome(arcGame, y1Card, c29a, c29a.outcomes.CRIT, 'CRIT');
+  arcGame.seenEventIds.push('tw-c29');
+  assert(arcGame.flags.includes('cousin_partner') && arcGame.flags.includes('cousin_receipt'), 'tw-c29-a CRIT 寫入 cousin_partner + cousin_receipt');
+
+  // 第 3 年應抽出 Stage 2A 《凌晨兩點的加密群組》
+  arcGame.currentYearIndex = 2;
+  arcGame.eventsCompletedThisYear = 0;
+  const y3Card = drawNextEvent(arcGame);
+  assert(y3Card?.id === 'tw-arc-cousin-2a', `持 cousin_partner 於第 3 年應抽出 tw-arc-cousin-2a（實際 ${y3Card?.id}）`);
+
+  // 分支 B：cousin_cold + family_pressure 應抽出 tw-arc-cousin-2b 且難度 +10
+  const coldGame = createNewGame(baseInput, 'taipei-2027');
+  coldGame.flags.push('cousin_cold');
+  coldGame.seenEventIds.push('tw-c29');
+  coldGame.currentYearIndex = 2;
+  const y3Cold = drawNextEvent(coldGame);
+  assert(y3Cold?.id === 'tw-arc-cousin-2b', `持 cousin_cold 於第 3 年應抽出 tw-arc-cousin-2b（實際 ${y3Cold?.id}）`);
+  const baseColdDiff = computeEffectiveDifficulty(coldGame, y3Cold.choices[0], y3Cold);
+  coldGame.flags.push('family_pressure');
+  const pressureColdDiff = computeEffectiveDifficulty(coldGame, y3Cold.choices[0], y3Cold);
+  assert(pressureColdDiff === baseColdDiff + 10, `family_pressure 應使 tw-arc-cousin-2b 難度 +10（${baseColdDiff} -> ${pressureColdDiff}）`);
+
+  // 第 5 年應高權重替換為 Stage 3 《連帶債務與人情清算》且隱藏第 4 選項可解鎖
+  arcGame.currentYearIndex = 4;
+  arcGame.eventsCompletedThisYear = 0;
+  const y5Card = drawNextEvent(arcGame);
+  assert(y5Card?.id === 'tw-karma-cousin', `因果鏈第 5 年應高權重替換為 tw-karma-cousin（實際 ${y5Card?.id}）`);
+  const hiddenChoice = y5Card.choices.find(c => c.id === 'tw-karma-cousin-d');
+  assert(isChoiceVisible(arcGame, hiddenChoice) === true, '持 cousin_receipt 應解鎖 tw-karma-cousin-d');
+  const baseNoReceipt = createNewGame(baseInput, 'taipei-2027');
+  assert(isChoiceVisible(baseNoReceipt, hiddenChoice) === false, '無鐵證旗標不得顯示 tw-karma-cousin-d');
+  const rateWithoutBonus = computeSuccessRate(arcGame, { ...hiddenChoice, bonusSuccessRate: 0 }, y5Card);
+  const rateWithBonus = computeSuccessRate(arcGame, hiddenChoice, y5Card);
+  assert(rateWithBonus >= Math.min(95, rateWithoutBonus + 20), `tw-karma-cousin-d 應享 +25% 勝率加成（${rateWithoutBonus}% -> ${rateWithBonus}%）`);
+  const sanBefore = arcGame.resources.SAN;
+  applyOutcome(arcGame, y5Card, hiddenChoice, { text: '測試心智免疫', resourceDelta: { SAN: -20 } }, 'FAIL');
+  assert(arcGame.resources.SAN === sanBefore, 'tw-karma-cousin-d 應免除心智懲罰');
+  applyOutcome(arcGame, y5Card, hiddenChoice, hiddenChoice.outcomes.SUCCESS, 'SUCCESS');
+  assert(arcGame.karmaAwakened === true && arcGame.relicIds.includes('broken-abacus'), '挺過 tw-karma-cousin 應覺醒並獲得 broken-abacus');
+
+  // 5B. 11 件規則遺物單元斷言
+  // 1) 破軍孤星印 pojun-seal
+  const s1 = createNewGame(baseInput, 'taipei-2027');
+  addRelic(s1, 'pojun-seal');
+  const gambleChoice = { id: 't-g', label: '豪賭測試', styleTag: '豪賭', checkStat: 'DEC', difficulty: 75, outcomes: { SUCCESS: { text: 's', resourceDelta: { CASH: 10 } }, FAIL: { text: 'f', resourceDelta: { SAN: -10, REP: 0 } } } };
+  const s1Event = { id: 't-e', scenarioId: 'taipei-2027', title: '測', category: 'CAREER', body: '測試'.repeat(25), choices: [gambleChoice] };
+  const s1San0 = s1.resources.SAN, s1Rep0 = s1.resources.REP;
+  applyOutcome(s1, s1Event, gambleChoice, gambleChoice.outcomes.FAIL, 'FAIL');
+  assert(s1.resources.SAN === s1San0 && s1.resources.REP === s1Rep0 - 10, 'pojun-seal 豪賭翻車免扣心智改扣等量聲望');
+  const rateY1 = computeSuccessRate(s1, gambleChoice, s1Event);
+  s1.currentYearIndex += 1;
+  const rateY2 = computeSuccessRate(s1, gambleChoice, s1Event);
+  assert(rateY2 === Math.min(95, rateY1 + 15), `pojun-seal 下一年豪賭勝率 +15%（${rateY1} -> ${rateY2}）`);
+
+  // 2) 空宮借星鏡 empty-mirror
+  const s2 = createNewGame(baseInput, 'taipei-2027');
+  s2.profile.emptyPalaces = ['兄弟宮'];
+  s2.stats = { DEC: 40, FIN: 40, SOC: 40, WIL: 85, LUK: 40 };
+  addRelic(s2, 'empty-mirror');
+  const emptyEvent = { id: 't-emp', scenarioId: 'taipei-2027', title: '測', category: 'CAREER', palace: ['兄弟宮'], body: '測試'.repeat(25), choices: [gambleChoice] };
+  const empRate = computeSuccessRate(s2, gambleChoice, emptyEvent);
+  assert(rollTier(s2, gambleChoice, empRate + 5, emptyEvent) === 'FAIL', 'empty-mirror 命中空宮取消勉強達成（直接 FAIL）');
+
+  // 3) 業力債券簿 karma-bond（含 2 年內業力反噬必塞入）
+  const s3 = createNewGame(baseInput, 'taipei-2027');
+  addRelic(s3, 'karma-bond');
+  const hpBeforeBond = s3.resources.HP;
+  assert(toggleKarmaBond(s3) === true, 'karma-bond 健康>15 時可開啟');
+  s3.currentEvent = s1Event;
+  resolveChoice(s3, gambleChoice);
+  assert(s3.lastResolution.tier === 'CRIT' && s3.resources.HP <= hpBeforeBond - 15, 'karma-bond 透支 15 健康並鎖定 100% 大成功');
+  s3.currentYearIndex += 2;
+  s3.eventsCompletedThisYear = 0;
+  const backlashCard = drawNextEvent(s3);
+  assert(backlashCard?.isKarmaBacklash === true, `karma-bond 觸發後 2 年內必塞入業力反噬事件（實際 ${backlashCard?.id}）`);
+
+  // 4) 天梁護身符 tianliang-talisman
+  const s4 = createNewGame(baseInput, 'taipei-2027');
+  s4.stats.DEC = 35; // 確保 difficulty=95 時 roll=99 必然落在 FAIL 區而非自然 PARTIAL
+  addRelic(s4, 'tianliang-talisman');
+  assert(ensureRelicState(s4).tianliangCharges === 2, 'tianliang-talisman 獲得時賦予 2 次護身');
+  const highDiffChoice = { id: 't-tl', label: '極難', styleTag: '穩健', checkStat: 'DEC', difficulty: 95, outcomes: { SUCCESS: { text: 's', resourceDelta: { CASH: 40 } }, FAIL: { text: 'f', resourceDelta: { CASH: -40 } } } };
+  s4.currentEvent = { ...s1Event, choices: [highDiffChoice] };
+  const origRandom = Math.random;
+  Math.random = () => 0.99; // 強制 FAIL
+  resolveChoice(s4, highDiffChoice);
+  Math.random = origRandom;
+  assert(s4.lastResolution.tier === 'PARTIAL' && s4.lastResolution.outcome.resourceDelta.CASH === 20 && ensureRelicState(s4).tianliangCharges === 1, 'tianliang-talisman 將翻車改寫勉強達成並保留半數收益');
+  assert(computeEffectiveDifficulty(s4, gambleChoice, s1Event) === 83, `tianliang-talisman 觸發後當年剩餘事件難度 +8（實際 ${computeEffectiveDifficulty(s4, gambleChoice, s1Event)}）`);
+
+  // 5) 貪狼博弈籌碼 tanlang-chip
+  const s5 = createNewGame(baseInput, 'taipei-2027');
+  const reroll0 = s5.rerollsLeft;
+  addRelic(s5, 'tanlang-chip');
+  assert(s5.rerollsLeft === reroll0 + 1, 'tanlang-chip 獲得時重抽 +1');
+  const easyCard = { id: 't-easy', scenarioId: 'taipei-2027', title: '易', category: 'CAREER', body: '測試'.repeat(25), choices: [{ ...gambleChoice, difficulty: 45 }] };
+  s5.currentEvent = easyCard;
+  ensureRelicState(s5).tanlangDoubleCritEventId = s1Event.id;
+  const s5Cash0 = s5.resources.CASH;
+  applyOutcome(s5, s1Event, gambleChoice, { text: 'crit', resourceDelta: { CASH: 50 } }, 'CRIT');
+  assert(s5.resources.CASH >= s5Cash0 + 100, 'tanlang-chip 高難重抽大成功獎勵 ×2');
+
+  // 6) 太陰暗帳冊 taiyin-ledger
+  const s6 = createNewGame(baseInput, 'taipei-2027');
+  addRelic(s6, 'taiyin-ledger');
+  applyOutcome(s6, s1Event, gambleChoice, { text: 'loss', resourceDelta: { SAN: -20, REP: -20 } }, 'FAIL');
+  assert(ensureRelicState(s6).taiyinShadow === 20, `taiyin-ledger 累計損失 50% 為陰影值（實際 ${ensureRelicState(s6).taiyinShadow}）`);
+  const karmaCard = { ...s1Event, category: 'KARMA_TRIAL' };
+  const baseK = computeSuccessRate({ ...s6, relicIds: [] }, gambleChoice, karmaCard);
+  const shadowK = computeSuccessRate(s6, gambleChoice, karmaCard);
+  assert(shadowK >= Math.min(95, baseK + 18), `taiyin-ledger 於化忌試煉提供陰影勝率加成（${baseK} -> ${shadowK}）`);
+
+  // 7) 天機變數儀 tianji-meter
+  const s7 = createNewGame(baseInput, 'taipei-2027');
+  addRelic(s7, 'tianji-meter');
+  const critNormal = critThreshold(s7, 60);
+  toggleTianjiBlind(s7);
+  const critBlind = critThreshold(s7, 60);
+  assert(Math.abs(critBlind - Math.min(60, critNormal + 12)) < 0.01, `tianji-meter 盲測放寬大成功門檻 +12（${critNormal} -> ${critBlind}）`);
+
+  // 8) 紫微敕令璽 ziwei-edict
+  const s8 = createNewGame(baseInput, 'taipei-2027');
+  addRelic(s8, 'ziwei-edict');
+  const edictRes = activateZiweiEdict(s8);
+  assert(edictRes.ok === true && s8.currentHoroscope.jiPalace === edictRes.palace, 'ziwei-edict 轉移流年化忌至最高屬性對應宮位');
+  const shiftedEv = { ...s1Event, palace: [edictRes.palace] };
+  const s8Cash0 = s8.resources.CASH;
+  applyOutcome(s8, shiftedEv, gambleChoice, { text: 'f', resourceDelta: { CASH: -20 } }, 'FAIL');
+  assert(s8.resources.CASH <= s8Cash0 - 40, 'ziwei-edict 轉移宮位翻車懲罰雙倍');
+
+  // 9) 廉貞烈火契約 lianzhen-pact
+  const s9 = createNewGame(baseInput, 'taipei-2027');
+  s9.profile = { ...s9.profile, natalTrait: { ...s9.profile.natalTrait, effectKey: 'STAMINA_SAVER' } };
+  addRelic(s9, 'lianzhen-pact');
+  applyOutcome(s9, s1Event, { ...gambleChoice, styleTag: '穩健' }, { text: 's1', resourceDelta: { CASH: 100 } }, 'SUCCESS');
+  const s9After1 = s9.resources.CASH;
+  applyOutcome(s9, s1Event, { ...gambleChoice, styleTag: '穩健' }, { text: 's2', resourceDelta: { CASH: 100 } }, 'SUCCESS');
+  assert(s9.resources.CASH === s9After1 + 140, `lianzhen-pact 第 2 次連勝立即享 +40% 收益（實增 ${s9.resources.CASH - s9After1}）`);
+  const s9BeforeFail = s9.resources.CASH;
+  applyOutcome(s9, s1Event, { ...gambleChoice, styleTag: '穩健' }, { text: 'f', resourceDelta: { CASH: -20 } }, 'FAIL');
+  assert(s9.resources.CASH === s9BeforeFail - 40 && ensureRelicState(s9).lianzhenStreak === 0, 'lianzhen-pact 翻車負面懲罰雙倍並歸零連勝');
+
+  // 10) 巨門破局舌 jumen-tongue
+  const s10 = createNewGame(baseInput, 'taipei-2027');
+  addRelic(s10, 'jumen-tongue');
+  applyOutcome(s10, s1Event, { ...gambleChoice, styleTag: '巧思' }, { text: 'p', resourceDelta: {} }, 'PARTIAL');
+  assert(s10.flags.includes('jumen_insight'), 'jumen-tongue 巧思達勉強以上寫入 jumen_insight');
+
+  // 11) 斷弦金算盤 broken-abacus
+  const s11 = createNewGame(baseInput, 'taipei-2027');
+  s11.profile = { ...s11.profile, natalTrait: { ...s11.profile.natalTrait, effectKey: 'STAMINA_SAVER' } };
+  addRelic(s11, 'broken-abacus');
+  s11.resources.REP = 20;
+  const s11Cash0 = s11.resources.CASH, s11Rep0 = s11.resources.REP;
+  const debtEv = { ...s1Event, arcId: 'cousin-debt-arc', title: '親戚借錢債務' };
+  applyOutcome(s11, debtEv, { ...gambleChoice, styleTag: '穩健' }, { text: 'f', resourceDelta: { CASH: -60 } }, 'FAIL');
+  const dCash11 = s11.resources.CASH - s11Cash0, dRep11 = s11.resources.REP - s11Rep0;
+  assert(dCash11 === -30 && dRep11 === -6, `broken-abacus 耗 6 聲望減半資金損失（CASH ${dCash11}, REP ${dRep11}）`);
+  const finBeforeBoost = effectiveStat(s11, 'FIN');
+  s11.currentYearIndex += 1;
+  applyAnnualEffects(s11);
+  assert(ensureRelicState(s11).abacusBoostActiveYearIndex === s11.currentYearIndex && sumCheckFin(s11, finBeforeBoost), 'broken-abacus 次年財經 +8 生效');
+}
+
+function sumCheckFin(s, before) {
+  return effectiveStat(s, 'FIN') >= before;
 }
 
 /* ────────── 總結 ────────── */

@@ -4,12 +4,16 @@ import { RELICS } from '../data/relics';
 import { loadCodex, exportCodexJson, importCodexJson, softDeleteSave, restoreSoftDeletedSave, purgeTrash } from '../engine/storage';
 import { showToast } from './toast';
 import { icon, withIcon } from './icons';
+import { focusExistingModal, mountLockedModal } from './modalFocus';
 
 export interface CodexDrawerCallbacks {
   onSaveDeleted: () => void;
 }
 
 const RANK_ORDER: EndingRank[] = ['SSS', 'S', 'A', 'B', 'C', 'HIDDEN'];
+const RARITY_LABEL: Record<string, string> = {
+  COMMON: '尋常', RARE: '稀有', EPIC: '史詩', AWAKENED: '覺醒'
+};
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -28,8 +32,10 @@ function downloadText(filename: string, text: string, mime = 'application/json')
   URL.revokeObjectURL(url);
 }
 
-/** 命運圖鑑抽屜：16 結局 + 20 遺物收集進度 + 備份管理（軟刪除 5 秒復原）。 */
+/** 命運圖鑑抽屜：16 結局 + 遺物收集進度 + 備份管理（軟刪除 5 秒復原）。 */
 export function openCodexDrawer(callbacks: CodexDrawerCallbacks): () => void {
+  if (focusExistingModal('.drawer-overlay')) return () => undefined;
+
   const codex = loadCodex();
   const unlockedEndings = new Set(codex.unlockedEndingIds);
   const unlockedRelics = new Set(codex.unlockedRelicIds);
@@ -51,8 +57,8 @@ export function openCodexDrawer(callbacks: CodexDrawerCallbacks): () => void {
 
   // 分頁
   const tabs = el('div', 'drawer-tabs');
-  const endingTab = el('button', 'drawer-tab active', `結局 ${unlockedEndings.size}/16`);
-  const relicTab = el('button', 'drawer-tab', `遺物 ${unlockedRelics.size}/20`);
+  const endingTab = el('button', 'drawer-tab active', `結局 ${unlockedEndings.size}/${ENDINGS.length}`);
+  const relicTab = el('button', 'drawer-tab', `遺物 ${unlockedRelics.size}/${RELICS.length}`);
   const backupTab = el('button', 'drawer-tab', '備份管理');
   tabs.append(endingTab, relicTab, backupTab);
   drawer.appendChild(tabs);
@@ -80,13 +86,14 @@ export function openCodexDrawer(callbacks: CodexDrawerCallbacks): () => void {
   for (const relic of RELICS) {
     const unlocked = unlockedRelics.has(relic.id);
     const item = el('div', `codex-item relic-item ${unlocked ? 'unlocked' : 'locked'} rarity-${relic.rarity.toLowerCase()}`);
-    const icon = el('div', 'codex-relic-icon', unlocked ? relic.icon : '?');
+    const relicIcon = el('div', 'codex-relic-icon', unlocked ? relic.icon : '?');
     const info = el('div', 'codex-info');
+    const rarityLabel = RARITY_LABEL[relic.rarity] ?? relic.rarity;
     info.append(
       el('div', 'codex-title', unlocked ? relic.name : '？？？？？'),
-      el('div', 'codex-sub', unlocked ? relic.description : `${relic.rarity} 級遺物，尚未取得`)
+      el('div', 'codex-sub', unlocked ? relic.description : `${rarityLabel}級遺物，尚未取得`)
     );
-    item.append(icon, info);
+    item.append(relicIcon, info);
     relicPanel.appendChild(item);
   }
 
@@ -117,7 +124,7 @@ export function openCodexDrawer(callbacks: CodexDrawerCallbacks): () => void {
   });
   importLabel.appendChild(importInput);
 
-  const deleteBtn = el('button', 'btn btn-danger', '🗑 刪除遊戲存檔');
+  const deleteBtn = el('button', 'btn btn-danger', '刪除遊戲存檔');
   deleteBtn.type = 'button';
   deleteBtn.addEventListener('click', () => {
     const stamp = softDeleteSave();
@@ -169,23 +176,21 @@ export function openCodexDrawer(callbacks: CodexDrawerCallbacks): () => void {
   }
 
   overlay.appendChild(drawer);
-  document.body.appendChild(overlay);
-  document.body.classList.add('no-scroll');
-  requestAnimationFrame(() => overlay.classList.add('open'));
 
   let closed = false;
+  const lock = mountLockedModal(overlay, {
+    activeClass: 'open',
+    initialFocus: close,
+    onEscape: closeDrawer
+  });
+
   function closeDrawer(): void {
     if (closed) return;
     closed = true;
     overlay.classList.remove('open');
-    document.body.classList.remove('no-scroll');
+    lock.release();
     window.setTimeout(() => overlay.remove(), 260);
-    document.removeEventListener('keydown', onKey);
   }
-  function onKey(e: KeyboardEvent): void {
-    if (e.key === 'Escape') closeDrawer();
-  }
-  document.addEventListener('keydown', onKey);
   close.addEventListener('click', closeDrawer);
   overlay.addEventListener('click', e => { if (e.target === overlay) closeDrawer(); });
 

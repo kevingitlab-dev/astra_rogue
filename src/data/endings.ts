@@ -7,7 +7,7 @@ export const ENDINGS: EndingDefinition[] = [
     rank: 'C',
     priority: 100,
     title: '過勞 VIP 病房常客',
-    subtitle: 'HP 歸零・強制結算',
+    subtitle: '健康歸零・強制結算',
     narrative: '十年後回頭看，最準時趕到的不是升遷通知，而是心臟科的回診簡訊。你把身體押進每一個 deadline，市場從不為任何人保留席位——除了醫院，它隨時歡迎你回來。',
     snarkyQuote: '年薪再高，點滴也只能打生理食鹽水。',
     condition: { earlyTrigger: 'HP_ZERO' }
@@ -17,7 +17,7 @@ export const ENDINGS: EndingDefinition[] = [
     rank: 'C',
     priority: 99,
     title: '信用破產・刪檔重練',
-    subtitle: 'CASH 連續兩年低於 -100',
+    subtitle: '資金連續兩年低於 -100',
     narrative: '槓桿開得比夢想還大，夢想先斷氣了。存款見底、信用破產的那一刻，你才明白複利不只會滾雪球，也會滾債務。倉庫裡的貨賣不掉，銀行的電話倒是特別勤快。',
     snarkyQuote: '槓桿開得比夢想還大，建議下局先存備用金。',
     condition: { earlyTrigger: 'BANKRUPT' }
@@ -27,7 +27,7 @@ export const ENDINGS: EndingDefinition[] = [
     rank: 'HIDDEN',
     priority: 98,
     title: '看破紅塵・花蓮開咖啡廳',
-    subtitle: 'SAN 歸零且 CASH ≥ 150',
+    subtitle: '心智歸零且資金 ≥ 150',
     narrative: '你在深夜的計程車上突然笑了出來——原來這十年所有的 KPI，都不如一杯手沖配太平洋的日出。把資產結清、車票買好，隔天就出現在花蓮，開了一間只營業到下午三點的咖啡廳。',
     snarkyQuote: '心態崩得很有底氣，至少海景第一排買得起。',
     condition: { earlyTrigger: 'SAN_ZERO', minCash: 150 }
@@ -37,7 +37,7 @@ export const ENDINGS: EndingDefinition[] = [
     rank: 'C',
     priority: 97,
     title: '社畜燃盡・原地躺平',
-    subtitle: 'SAN 歸零・心智防護機制啟動',
+    subtitle: '心智歸零・心智防護機制啟動',
     narrative: '鬧鐘響了，你卻再也起不來。不是懶，是提線被剪斷了。公司群組的訊息還在跳，你把手機調成靜音，在床上躺成一灘人形麻糬——這是身體最誠實的否決權。',
     snarkyQuote: '這不是擺爛，是系統強制啟動防燒毀保護。',
     condition: { earlyTrigger: 'SAN_ZERO' }
@@ -77,7 +77,7 @@ export const ENDINGS: EndingDefinition[] = [
     rank: 'SSS',
     priority: 83,
     title: '人間清醒大贏家',
-    subtitle: '財富／血量／心智／聲望四件套全滿',
+    subtitle: '財富／健康／心智／聲望四件套全滿',
     narrative: '你同時擁有存款、時間、頭髮和體檢報告上的綠燈。同桌的同學還在談論誰的股票套牢了，你已經排好明年的旅行計畫——這種贏法最不講道理，因為你樣樣都要，而且真的樣樣都拿到了。',
     snarkyQuote: '有錢有閒有頭髮，你是所有同齡人的公敵。',
     condition: { minCash: 550, minHp: 75, minSan: 75, minRep: 55 }
@@ -97,7 +97,7 @@ export const ENDINGS: EndingDefinition[] = [
     rank: 'S',
     priority: 74,
     title: '獨立開發自由人',
-    subtitle: '財富 450 且 SAN ≥ 65',
+    subtitle: '財富 450 且心智 ≥ 65',
     narrative: '你辭掉工卡，推上產品，睡醒看 Stripe 後台數字往上爬。沒有老闆、沒有晨會、沒有「再改一下需求」，只有你、鍵盤和全世界付錢給你的寂靜。',
     snarkyQuote: '沒老闆管的日子真香，睡醒先看收款通知。',
     condition: { minCash: 450, minSan: 65 }
@@ -117,7 +117,7 @@ export const ENDINGS: EndingDefinition[] = [
     rank: 'A',
     priority: 65,
     title: '中產防禦大師',
-    subtitle: '財富 300／HP 60／SAN 60',
+    subtitle: '財富 300／健康 60／心智 60',
     narrative: '黑天鵝飛過好幾隻，從疫情到裁員潮，你的資產配置表紋絲不動。別人談論暴富時你在談論保險、ETF 和備用金——安穩不是妥協，是一種最難被複製的紀律。',
     snarkyQuote: '黑天鵝飛過好幾隻，你的資產配置紋絲不動。',
     condition: { minCash: 300, minHp: 60, minSan: 60 }
@@ -147,7 +147,7 @@ export const ENDINGS: EndingDefinition[] = [
     rank: 'B',
     priority: 50,
     title: '準時下班和平主義者',
-    subtitle: 'SAN ≥ 55 且 HP ≥ 55',
+    subtitle: '心智 ≥ 55 且健康 ≥ 55',
     narrative: '下午六點零一分，你的電腦已經關機。同事加班的監視器光映在走廊玻璃上，你卻在健身房踩飛輪。十年後他們的肝換來一個職銜，你的膝蓋還能陪你爬山——勝負難說。',
     snarkyQuote: '不捲不內耗，活得比那些拚命三郎還長久。',
     condition: { minSan: 55, minHp: 55 }

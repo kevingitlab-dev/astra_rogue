@@ -1,4 +1,5 @@
 import { icon } from './icons';
+import { focusExistingModal, mountLockedModal } from './modalFocus';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -9,6 +10,8 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, t
 
 /** 玩法說明彈窗：三張精簡卡片講懂核心規則與紫微術語白話解釋。 */
 export function openHelpModal(): void {
+  if (focusExistingModal('.help-overlay')) return;
+
   const overlay = el('div', 'help-overlay');
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
@@ -33,8 +36,8 @@ export function openHelpModal(): void {
     ]],
     ['②', '五維檢定・四段結果', [
       '每個選項標示檢定屬性（決斷/財經/社交/意志/氣運）與難度。',
-      '選項直接顯示預估勝率；擲骰後分為 大成功 → 成功 → 勉強達成 → 翻車。',
-      '氣運越高，大成功機率越高；敗率拆解可點選項旁的勝率查看。'
+      '卡片先顯示吉凶燈號與約幾成把握；點右側 ⓘ 可展開完整算式。',
+      '擲骰後分為 大成功 → 成功 → 勉強達成 → 翻車，氣運越高大成功越高。'
     ]],
     ['③', '流年四化・第 5 年化忌', [
       '每年流年天干帶四化（祿・權・科・忌）落入你命盤的宮位，自動修正五維。',
@@ -82,21 +85,21 @@ export function openHelpModal(): void {
   modal.appendChild(terms);
 
   overlay.appendChild(modal);
-  document.body.appendChild(overlay);
-  document.body.classList.add('no-scroll');
-  requestAnimationFrame(() => overlay.classList.add('visible'));
 
-  const closeModal = () => {
+  let closed = false;
+  const lock = mountLockedModal(overlay, {
+    activeClass: 'visible',
+    initialFocus: close,
+    onEscape: closeModal
+  });
+
+  function closeModal(): void {
+    if (closed) return;
+    closed = true;
     overlay.classList.remove('visible');
-    document.body.classList.remove('no-scroll');
-    document.removeEventListener('keydown', onKey);
+    lock.release();
     window.setTimeout(() => overlay.remove(), 220);
-  };
-  function onKey(e: KeyboardEvent): void {
-    if (e.key === 'Escape') closeModal();
   }
-  document.addEventListener('keydown', onKey);
   close.addEventListener('click', closeModal);
   overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
-  close.focus();
 }

@@ -22,6 +22,7 @@
   .toast-container,
   .roll-overlay,
   .drawer-overlay,
+  .astro-bg,
   .resume-btn { display: none !important; }
 
   .print-only { display: block !important; }

@@ -69,8 +69,8 @@ export function renderEnding(container: HTMLElement, state: GameState, ending: E
     data: {
       labels: history.map(h => String(h.year)),
       datasets: [
-        { label: `CASH（${state.currencyUnit}）`, data: history.map(h => h.CASH), borderColor: '#e5c158', backgroundColor: 'rgba(229,193,88,0.25)', tension: 0.35, yAxisID: 'y' },
-        { label: 'SAN 心智', data: history.map(h => h.SAN), borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.25)', tension: 0.35, yAxisID: 'y1' }
+        { label: `資金（${state.currencyUnit}）`, data: history.map(h => h.CASH), borderColor: '#e5c158', backgroundColor: 'rgba(229,193,88,0.25)', tension: 0.35, yAxisID: 'y' },
+        { label: '心智', data: history.map(h => h.SAN), borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.25)', tension: 0.35, yAxisID: 'y1' }
       ]
     },
     options: {

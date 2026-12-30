@@ -36,7 +36,7 @@ export function buildRelicCard(relic: Relic, opts: { compact?: boolean } = {}): 
   const body = el('div', 'relic-detail-body');
   body.append(
     el('div', 'relic-detail-name', relic.name),
-    el('div', `relic-detail-rarity rarity-text-${relic.rarity.toLowerCase()}`, `${RARITY_LABEL[relic.rarity] ?? relic.rarity}・${relic.rarity}`),
+    el('div', `relic-detail-rarity rarity-text-${relic.rarity.toLowerCase()}`, `${RARITY_LABEL[relic.rarity] ?? relic.rarity}遺物`),
     el('p', 'relic-detail-desc', relic.description)
   );
   card.append(iconWrap, body);

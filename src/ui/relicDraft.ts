@@ -2,6 +2,7 @@ import type { GameState } from '../types/game';
 import { rollRelicDraft, addRelic } from '../engine/gameEngine';
 import { icon } from './icons';
 import { showToast } from './toast';
+import { mountLockedModal } from './modalFocus';
 import type { Relic } from '../types/game';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -32,19 +33,20 @@ export function openRelicDraft(state: GameState, onDone: (picked: Relic | null) 
   panel.appendChild(el('p', 'draft-sub', '依你此刻的屬性與資源缺口，挑一件帶走——這是你構築流派的關鍵一步。'));
 
   const row = el('div', 'draft-cards');
+  let lock: ReturnType<typeof mountLockedModal> | null = null;
   for (const relic of picks) {
     const card = el('button', `draft-card rarity-${relic.rarity.toLowerCase()}`);
     card.type = 'button';
     card.appendChild(el('div', 'draft-card-icon', relic.icon));
     card.appendChild(el('div', 'draft-card-name', relic.name));
-    card.appendChild(el('div', `relic-detail-rarity rarity-text-${relic.rarity.toLowerCase()}`, `${RARITY_LABEL[relic.rarity] ?? relic.rarity}・${relic.rarity}`));
+    card.appendChild(el('div', `relic-detail-rarity rarity-text-${relic.rarity.toLowerCase()}`, `${RARITY_LABEL[relic.rarity] ?? relic.rarity}遺物`));
     card.appendChild(el('p', 'draft-card-desc', relic.description));
     card.appendChild(el('span', 'draft-card-cta', '選擇此物'));
     card.addEventListener('click', () => {
       addRelic(state, relic.id);
       showToast(`已獲得遺物：${relic.name}`, { variant: 'success' });
       overlay.classList.remove('visible');
-      document.body.classList.remove('no-scroll');
+      lock?.release();
       window.setTimeout(() => overlay.remove(), 200);
       onDone(relic);
     });
@@ -52,7 +54,7 @@ export function openRelicDraft(state: GameState, onDone: (picked: Relic | null) 
   }
   panel.appendChild(row);
   overlay.appendChild(panel);
-  document.body.appendChild(overlay);
-  document.body.classList.add('no-scroll');
-  requestAnimationFrame(() => overlay.classList.add('visible'));
+  lock = mountLockedModal(overlay, {
+    activeClass: 'visible'
+  });
 }

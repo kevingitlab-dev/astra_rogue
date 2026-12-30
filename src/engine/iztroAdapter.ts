@@ -118,21 +118,21 @@ const TRAIT_DEFINITIONS: Record<NatalTrait['effectKey'], NatalTrait> = {
     id: 'trait-breakthrough',
     name: '破局先鋒',
     starGroup: '七殺／破軍／貪狼',
-    description: '選擇「豪賭」或「硬剛」時，大成功與成功的 CASH 收益 ×1.35；翻車時 CASH 損失 ×1.2。',
+    description: '選擇「豪賭」或「硬剛」時，大成功與成功的資金收益 ×1.35；翻車時資金損失 ×1.2。',
     effectKey: 'BREAKTHROUGH'
   },
   ORDER_DIVIDEND: {
     id: 'trait-order-dividend',
     name: '秩序掌局',
     starGroup: '紫微／天府／武曲／天相',
-    description: '每年年初依目前 REP 的 floor(REP / 10) × 12 獲得額外被動分紅。',
+    description: '每年年初依目前聲望每 10 點領取 12 單位被動分紅。',
     effectKey: 'ORDER_DIVIDEND'
   },
   STAMINA_SAVER: {
     id: 'trait-stamina-saver',
     name: '體制軍師',
     starGroup: '天機／太陰／天同／天梁',
-    description: '所有負向 HP 與 SAN 扣損減少 25%（無條件捨去），且每局開局多 1 次重抽天機。',
+    description: '所有負向健康與心智扣損減少 25%（無條件捨去），且每局開局多 1 次重抽天機。',
     effectKey: 'STAMINA_SAVER'
   },
   STAGE_CHARISMA: {
@@ -257,11 +257,16 @@ export function buildNatalProfile(input: PlayerBirthInput): NatalProfileSummary 
     ? `生年${karmaStar}化忌落${karmaPalace}：執念與損耗之宮，此生課題——先看清流失之處，再談進帳。`
     : '命盤無生年化忌：少一份枷鎖，也少一個修煉的題目。';
 
+  const emptyPalaces = palaces
+    .filter(p => !(p.majorStars && p.majorStars.length > 0))
+    .map(p => normalizePalaceName(p.name));
+
   return {
     nickname: input.nickname,
     fiveElementsClass,
     lifePalaceStars: borrowedStars.map(s => s.name),
     isEmptyLifePalace,
+    emptyPalaces,
     natalTrait,
     karmaPalace,
     karmaStar,
@@ -295,23 +300,67 @@ export function buildYearHoroscope(input: PlayerBirthInput, year: number): YearH
   const jiPalace = jiStarY ? (findStarPalace(palaces, jiStarY) ?? '命宮') : '命宮';
 
   const statModifiers: YearHoroscopeContext['statModifiers'] = {};
-  const mod = (k: StatKey, v: number) => { statModifiers[k] = (statModifiers[k] ?? 0) + v; };
+  const touchedStats = new Set<StatKey>();
+  const mod = (k: StatKey, v: number) => {
+    touchedStats.add(k);
+    statModifiers[k] = (statModifiers[k] ?? 0) + v;
+  };
 
-  // Single Source of Truth：所有流年修正先以 parts 描述，敘述與膠囊皆由此生成
-  const parts: Array<{ key: StatKey; value: number; source: string }> = [];
-  const apply = (key: StatKey, value: number, source: string) => { mod(key, value); parts.push({ key, value, source }); };
+  const STAT_ZH: Record<StatKey, string> = { DEC: '決斷', FIN: '財經', SOC: '社交', WIL: '意志', LUK: '氣運' };
+  const fmtPair = (items: Array<[StatKey, number]>) =>
+    items.map(([k, v]) => `${STAT_ZH[k]}${v >= 0 ? '+' : ''}${v}`).join('、');
 
-  if (['財帛宮', '田宅宮', '官祿宮'].includes(luPalace)) { apply('FIN', 8, `流祿${luStarY}入${luPalace}・財官兩旺`); apply('LUK', 8, `流祿${luStarY}入${luPalace}`); } else { apply('LUK', 6, `流祿${luStarY}入${luPalace}・小有進帳`); }
-  if (['官祿宮', '命宮', '遷移宮'].includes(quanPalace)) { apply('DEC', 8, `流權${quanStarY}入${quanPalace}・掌權定斷`); } else { apply('DEC', 4, `流權${quanStarY}入${quanPalace}`); }
-  if (['遷移宮', '僕役宮', '官祿宮'].includes(kePalace)) { apply('SOC', 8, `流科${keStarY}入${kePalace}・名揚人和`); } else { apply('SOC', 4, `流科${keStarY}入${kePalace}`); }
-  if (['財帛宮', '田宅宮'].includes(jiPalace)) { apply('FIN', -6, `流忌${jiStarY}入${jiPalace}・財帛田宅受損`); apply('LUK', -6, `流忌${jiStarY}入${jiPalace}`); }
-  else if (['疾厄宮', '福德宮'].includes(jiPalace)) { apply('WIL', -6, `流忌${jiStarY}入${jiPalace}・身心損耗`); }
-  else if (['僕役宮', '夫妻宮'].includes(jiPalace)) { apply('SOC', -6, `流忌${jiStarY}入${jiPalace}・人和不寧`); }
-  else { apply('LUK', -6, `流忌${jiStarY}入${jiPalace}・運勢受阻`); }
+  // 每顆四化僅輸出單一句完整敘述，避免同宮重複說明
+  const sentences: string[] = [];
 
-  const yearModifierText = parts
-    .map(p => `${p.source}（${p.key}${p.value >= 0 ? '+' : ''}${p.value}）`)
-    .join('；');
+  if (['財帛宮', '田宅宮', '官祿宮'].includes(luPalace)) {
+    mod('FIN', 8); mod('LUK', 8);
+    sentences.push(`流祿${luStarY}入${luPalace}・財官兩旺（${fmtPair([['FIN', 8], ['LUK', 8]])}）`);
+  } else {
+    mod('LUK', 6);
+    sentences.push(`流祿${luStarY}入${luPalace}・小有進帳（${fmtPair([['LUK', 6]])}）`);
+  }
+
+  if (['官祿宮', '命宮', '遷移宮'].includes(quanPalace)) {
+    mod('DEC', 8);
+    sentences.push(`流權${quanStarY}入${quanPalace}・掌權定斷（${fmtPair([['DEC', 8]])}）`);
+  } else {
+    mod('DEC', 4);
+    sentences.push(`流權${quanStarY}入${quanPalace}（${fmtPair([['DEC', 4]])}）`);
+  }
+
+  if (['遷移宮', '僕役宮', '官祿宮'].includes(kePalace)) {
+    mod('SOC', 8);
+    sentences.push(`流科${keStarY}入${kePalace}・名揚人和（${fmtPair([['SOC', 8]])}）`);
+  } else {
+    mod('SOC', 4);
+    sentences.push(`流科${keStarY}入${kePalace}（${fmtPair([['SOC', 4]])}）`);
+  }
+
+  if (['財帛宮', '田宅宮'].includes(jiPalace)) {
+    mod('FIN', -6); mod('LUK', -6);
+    sentences.push(`流忌${jiStarY}入${jiPalace}・財帛田宅受損（${fmtPair([['FIN', -6], ['LUK', -6]])}）`);
+  } else if (['疾厄宮', '福德宮'].includes(jiPalace)) {
+    mod('WIL', -6);
+    sentences.push(`流忌${jiStarY}入${jiPalace}・身心損耗（${fmtPair([['WIL', -6]])}）`);
+  } else if (['僕役宮', '夫妻宮'].includes(jiPalace)) {
+    mod('SOC', -6);
+    sentences.push(`流忌${jiStarY}入${jiPalace}・人和不寧（${fmtPair([['SOC', -6]])}）`);
+  } else {
+    mod('LUK', -6);
+    sentences.push(`流忌${jiStarY}入${jiPalace}・運勢受阻（${fmtPair([['LUK', -6]])}）`);
+  }
+
+  // 過濾正負抵銷為 0 的項目，記錄至 cancelledStats 供 UI 顯示「吉凶相抵」
+  const cancelledStats: StatKey[] = [];
+  for (const k of touchedStats) {
+    if ((statModifiers[k] ?? 0) === 0) {
+      delete statModifiers[k];
+      cancelledStats.push(k);
+    }
+  }
+
+  const yearModifierText = sentences.join('；');
 
   return {
     year,
@@ -327,7 +376,8 @@ export function buildYearHoroscope(input: PlayerBirthInput, year: number): YearH
     keStar: keStarY ?? '',
     jiStar: jiStarY ?? '',
     yearModifierText,
-    statModifiers
+    statModifiers,
+    cancelledStats
   };
 }
 

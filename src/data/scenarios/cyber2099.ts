@@ -1273,4 +1273,49 @@ export const CYBER_2099_EVENTS: EventCard[] = [
       },
     ],
   },
+  {
+    id: 'cy-swan-backlash',
+    scenarioId: 'cyber-2099',
+    title: '業力反噬・神經債清',
+    category: 'BLACK_SWAN',
+    isKarmaBacklash: true,
+    once: true,
+    palaceAffinity: ['疾厄宮', '財帛宮'],
+    body: '透支義體神經換來的必定大成終於引爆清算。腦機過載警告刺耳響起，地下帳本同時跳出未知凍結指令，你必須立刻處理反噬代價。',
+    choices: [
+      {
+        id: 'cy-swan-backlash-a',
+        label: '強制斷網休眠降載',
+        styleTag: '穩健',
+        checkStat: 'WIL',
+        difficulty: 58,
+        outcomes: {
+          SUCCESS: { text: '你拔線降載度過危機，神經燒毀暫停惡化。', resourceDelta: { CASH: -30, HP: 5, SAN: 4 } },
+          FAIL: { text: '離線時客戶轉單，神經依舊刺痛。', resourceDelta: { CASH: -55, HP: -10, SAN: -6 } },
+        },
+      },
+      {
+        id: 'cy-swan-backlash-b',
+        label: '買入黑市冷卻針劑',
+        styleTag: '豪賭',
+        checkStat: 'FIN',
+        difficulty: 66,
+        outcomes: {
+          SUCCESS: { text: '高價藥劑瞬間壓下過載，帳戶卻狠狠縮水。', resourceDelta: { CASH: -45, HP: 6 } },
+          FAIL: { text: '黑市針劑混入雜質，雙重損耗。', resourceDelta: { CASH: -75, HP: -14, SAN: -8 } },
+        },
+      },
+      {
+        id: 'cy-swan-backlash-c',
+        label: '請託黑蓮會醫官救火',
+        styleTag: '人情',
+        checkStat: 'SOC',
+        difficulty: 60,
+        outcomes: {
+          SUCCESS: { text: '醫官幫你重置介面，反噬損害壓到最低。', resourceDelta: { CASH: -20, REP: -5, SAN: 4 } },
+          FAIL: { text: '對方趁火打劫，身心聲望同時流失。', resourceDelta: { HP: -12, SAN: -10, REP: -6 } },
+        },
+      },
+    ],
+  },
 ];
