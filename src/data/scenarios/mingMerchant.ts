@@ -1,4 +1,5 @@
 import type { EventCard } from '../../types/game';
+import { MING_EXPANSION_EVENTS } from './mingExpansion';
 
 export const MING_MERCHANT_EVENTS: EventCard[] = [
   // ── CAREER（8 張）──────────────────────────────
@@ -14,8 +15,8 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         id: 'mm-c01-a',
         label: '按規例足額競投，不走門路',
         styleTag: '穩健',
-        checkStat: 'DEC',
-        difficulty: 60,
+        choiceKind: 'DETERMINISTIC',
+        costDelta: { CASH: -25 },
         outcomes: {
           CRIT: { text: '一鳴驚人，沈記連中三標，引鹽獨步江南。', resourceDelta: { CASH: 150, REP: 15 } },
           SUCCESS: { text: '競得一千二百引，穩穩入倉，行價不亂。', resourceDelta: { CASH: 80, REP: 8 } },
@@ -30,8 +31,8 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         checkStat: 'FIN',
         difficulty: 70,
         outcomes: {
-          CRIT: { text: '全盤皆收，鹽引堆滿倉庫，今年帳房笑開了顏。', resourceDelta: { CASH: 150, REP: 10 } },
-          SUCCESS: { text: '如願吃下競標，資金吃緊卻有了話事權。', resourceDelta: { CASH: 70, REP: 5 } },
+          CRIT: { text: '全盤皆收，鹽引堆滿倉庫，今年帳房笑開了顏。', resourceDelta: { CASH: 150, REP: 10 }, statDelta: { FIN: 2 } },
+          SUCCESS: { text: '如願吃下競標，資金吃緊卻有了話事權。', resourceDelta: { CASH: 70, REP: 5 }, statDelta: { FIN: 2 } },
           FAIL: { text: '標價被抬過龍頭，強行拿下的鹽引日後難脫手，套牢死銀。', resourceDelta: { CASH: -120, SAN: -8 } },
         },
       },
@@ -39,8 +40,11 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         id: 'mm-c01-c',
         label: '茶樓密會，先探鹽道胥吏口風',
         styleTag: '巧思',
+        choiceKind: 'GATED',
+        requiredMinCash: 60,
+        costDelta: { CASH: -25 },
         checkStat: 'SOC',
-        difficulty: 55,
+        difficulty: 45,
         outcomes: {
           CRIT: { text: '情報精準，竟湊巧撞破對手行賄線索，聲勢更勝。', resourceDelta: { CASH: 100, REP: 15 } },
           SUCCESS: { text: '探得放榜眉目，投競從容，小勝一籌。', resourceDelta: { CASH: 60, REP: 8 } },
@@ -85,8 +89,11 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         id: 'mm-c02-b',
         label: '改走海路，與寧波船商合夥',
         styleTag: '巧思',
+        choiceKind: 'GATED',
+        requiredMinRep: 26,
+        costDelta: { REP: -4 },
         checkStat: 'DEC',
-        difficulty: 58,
+        difficulty: 48,
         outcomes: {
           CRIT: { text: '海路一帆風順，還順便接了寧波布貨回程生意。', resourceDelta: { CASH: 120, REP: 12 } },
           SUCCESS: { text: '海路雖險，總算把貨送進城，多花了幾兩腳錢。', resourceDelta: { CASH: 50, REP: 6 } },
@@ -120,8 +127,11 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         id: 'mm-c03-a',
         label: '以茶客身分閒聊，順藤摸瓜',
         styleTag: '巧思',
+        choiceKind: 'GATED',
+        requiredMinCash: 80,
+        costDelta: { CASH: -35 },
         checkStat: 'SOC',
-        difficulty: 55,
+        difficulty: 45,
         outcomes: {
           CRIT: { text: '三言兩語套出全盤貨單，沈記自此握有海上底牌。', resourceDelta: { CASH: 90, REP: 10 } },
           SUCCESS: { text: '模糊拼出大致路線，雖不完整，已夠佈局。', resourceDelta: { CASH: 40, SAN: 4 } },
@@ -132,8 +142,8 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         id: 'mm-c03-b',
         label: '只喝茶不多問，靜觀誰來出入',
         styleTag: '穩健',
-        checkStat: 'DEC',
-        difficulty: 50,
+        choiceKind: 'DETERMINISTIC',
+        costDelta: { SAN: -6 },
         outcomes: {
           SUCCESS: { text: '三日靜默，記下七張生臉，竟認出兩名縣衙門役。', resourceDelta: { REP: 8, SAN: 4 } },
           FAIL: { text: '坐了半日，只換來一肚子茶漬與空等。', resourceDelta: { SAN: -6 } },
@@ -146,8 +156,8 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         checkStat: 'LUK',
         difficulty: 70,
         outcomes: {
-          CRIT: { text: '茶博士連夜奉上全份貨單與銀號密碼。', resourceDelta: { CASH: 40, REP: 12 } },
-          SUCCESS: { text: '買到半份真貨單，真假參半，仍是奇貨。', resourceDelta: { CASH: -30, REP: 6 } },
+          CRIT: { text: '茶博士連夜奉上全份貨單與銀號密碼。', resourceDelta: { CASH: 40, REP: 12 }, statDelta: { LUK: 2 } },
+          SUCCESS: { text: '買到半份真貨單，真假參半，仍是奇貨。', resourceDelta: { CASH: -30, REP: 6 }, statDelta: { LUK: 2 } },
           FAIL: { text: '銀子收了，話卻是打了折的假數，反誤大事。', resourceDelta: { CASH: -70, SAN: -8 } },
         },
       },
@@ -168,8 +178,8 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         checkStat: 'WIL',
         difficulty: 68,
         outcomes: {
-          CRIT: { text: '按察司以壟斷論處，公會賠銀又折聲勢，沈記揚眉吐氣。', resourceDelta: { CASH: 80, REP: 18 } },
-          SUCCESS: { text: '官司纏了兩月，終究各退一步，和氣生財。', resourceDelta: { CASH: -20, REP: 10 } },
+          CRIT: { text: '按察司以壟斷論處，公會賠銀又折聲勢，沈記揚眉吐氣。', resourceDelta: { CASH: 80, REP: 18 }, statDelta: { WIL: 2 } },
+          SUCCESS: { text: '官司纏了兩月，終究各退一步，和氣生財。', resourceDelta: { CASH: -20, REP: 10 }, statDelta: { WIL: 2 } },
           FAIL: { text: '地方官兩頭不靠，沈記兩面得罪，貨路更窄。', resourceDelta: { CASH: -90, REP: -10 } },
         },
       },
@@ -177,8 +187,11 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         id: 'mm-c04-b',
         label: '私下請公會會首吃酒講和',
         styleTag: '人情',
+        choiceKind: 'GATED',
+        requiredMinRep: 32,
+        costDelta: { REP: -6 },
         checkStat: 'SOC',
-        difficulty: 62,
+        difficulty: 52,
         outcomes: {
           CRIT: { text: '酒過三巡，會首竟折節相讓，還念在同鄉情分。', resourceDelta: { CASH: 30, REP: 15 } },
           SUCCESS: { text: '講和買下公會鬆手，每月孝敬幾兩意思銀。', resourceDelta: { CASH: -40, REP: 8 } },
@@ -189,8 +202,8 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         id: 'mm-c04-c',
         label: '另闢渠道，直連松江織戶',
         styleTag: '穩健',
-        checkStat: 'FIN',
-        difficulty: 55,
+        choiceKind: 'DETERMINISTIC',
+        costDelta: { HP: -8 },
         outcomes: {
           CRIT: { text: '繞開公會直供織戶，成本再降一成，壟斷不攻自破。', resourceDelta: { CASH: 110, REP: 10 } },
           SUCCESS: { text: '新渠道漸穩，雖不如公會快，勝在自主。', resourceDelta: { CASH: 40, REP: 6 } },
@@ -211,8 +224,8 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         id: 'mm-c05-a',
         label: '公開點庫驗銀，穩住人心',
         styleTag: '穩健',
-        checkStat: 'FIN',
-        difficulty: 65,
+        choiceKind: 'DETERMINISTIC',
+        costDelta: { REP: -4 },
         outcomes: {
           CRIT: { text: '當眾點庫，庫銀紋絲不亂，信譽反而比災前更旺。', resourceDelta: { CASH: 60, REP: 18 } },
           SUCCESS: { text: '驗銀風波平息，擠兌散去，僅損零星腳力。', resourceDelta: { CASH: -20, REP: 10 } },
@@ -226,8 +239,8 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         checkStat: 'DEC',
         difficulty: 72,
         outcomes: {
-          CRIT: { text: '抄底得兩間好鋪，三年後價值翻倍。', resourceDelta: { CASH: 90, REP: 8 } },
-          SUCCESS: { text: '吃下一間瑞蚨的舊當鋪，押物折價有賺。', resourceDelta: { CASH: 50, REP: 5 } },
+          CRIT: { text: '抄底得兩間好鋪，三年後價值翻倍。', resourceDelta: { CASH: 90, REP: 8 }, statDelta: { DEC: 3 } },
+          SUCCESS: { text: '吃下一間瑞蚨的舊當鋪，押物折價有賺。', resourceDelta: { CASH: 50, REP: 5 }, statDelta: { DEC: 3 } },
           FAIL: { text: '抄底抄成套子，鋪面瑕疵一堆，修補花掉血本。', resourceDelta: { CASH: -100, SAN: -10 } },
         },
       },
@@ -235,8 +248,11 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         id: 'mm-c05-c',
         label: '央錢莊同業聯名擔保',
         styleTag: '人情',
+        choiceKind: 'GATED',
+        requiredMinCash: 100,
+        costDelta: { CASH: -40 },
         checkStat: 'SOC',
-        difficulty: 58,
+        difficulty: 48,
         outcomes: {
           CRIT: { text: '同業聯保牌匾掛出，全城商號信心盡復。', resourceDelta: { CASH: 30, REP: 15 } },
           SUCCESS: { text: '聯保奏效，僅付薄利，風波化於無形。', resourceDelta: { CASH: -30, REP: 8 } },
@@ -257,6 +273,9 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         id: 'mm-c06-a',
         label: '慷慨借出，不立借據',
         styleTag: '人情',
+        choiceKind: 'GATED',
+        requiredMinCash: 60,
+        costDelta: { CASH: -25 },
         outcomes: {
           SUCCESS: { text: '吳彬感激涕零，走時重重一揖。沈記鄉誼之名遠播。', resourceDelta: { CASH: -80, REP: 12 }, addFlags: ['scholar-friend'] },
           FAIL: { text: '此處保底：銀子出去了，人心與否，且看後會。', resourceDelta: { CASH: -80, REP: 5 } },
@@ -266,8 +285,8 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         id: 'mm-c06-b',
         label: '借兩百，留借據收人情',
         styleTag: '穩健',
-        checkStat: 'DEC',
-        difficulty: 48,
+        choiceKind: 'DETERMINISTIC',
+        costDelta: { CASH: -20 },
         outcomes: {
           CRIT: { text: '借據收得巧妙，吳彬又贈臨別墨寶一幅，文雅雙收。', resourceDelta: { CASH: -30, REP: 12 } },
           SUCCESS: { text: '兩百兩出手，借據在手，情分也不薄。', resourceDelta: { CASH: -40, REP: 8 }, addFlags: ['scholar-friend'] },
@@ -300,8 +319,11 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         id: 'mm-c07-a',
         label: '豪飲稱雄，當場拍板入夥',
         styleTag: '豪賭',
+        choiceKind: 'GATED',
+        requiredMinRep: 26,
+        costDelta: { REP: -4 },
         checkStat: 'LUK',
-        difficulty: 65,
+        difficulty: 55,
         outcomes: {
           CRIT: { text: '你一句「沈記全押」，席間喝彩，鹽額大增。', resourceDelta: { CASH: 100, REP: 12 } },
           SUCCESS: { text: '敲定小股入夥，算是擠進徽商門檻。', resourceDelta: { CASH: 40, REP: 8 } },
@@ -324,8 +346,8 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         id: 'mm-c07-c',
         label: '只吃飯不表態，散席再議',
         styleTag: '穩健',
-        checkStat: 'SOC',
-        difficulty: 50,
+        choiceKind: 'DETERMINISTIC',
+        costDelta: { CASH: -25 },
         outcomes: {
           SUCCESS: { text: '席面週全，主客皆歡，散席後吳掌櫃親自來拜。', resourceDelta: { REP: 8, SAN: 6 } },
           FAIL: { text: '吃了一頓沒落著，酒席錢照樣出，徒增笑料。', resourceDelta: { CASH: -30, REP: -3 } },
@@ -348,8 +370,8 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         checkStat: 'DEC',
         difficulty: 70,
         outcomes: {
-          CRIT: { text: '一船無風無浪，紅毛布傾銷蘇杭，利厚三成。', resourceDelta: { CASH: 130, REP: 5 } },
-          SUCCESS: { text: '試水小成，利潤可觀，但睡不安穩。', resourceDelta: { CASH: 80, SAN: -8 } },
+          CRIT: { text: '一船無風無浪，紅毛布傾銷蘇杭，利厚三成。', resourceDelta: { CASH: 130, REP: 5 }, statDelta: { DEC: 2 } },
+          SUCCESS: { text: '試水小成，利潤可觀，但睡不安穩。', resourceDelta: { CASH: 80, SAN: -8 }, statDelta: { DEC: 2 } },
           FAIL: { text: '關差臨檢，私貨被扣，沈記破財又提心吊膽。', resourceDelta: { CASH: -120, SAN: -12 } },
         },
       },
@@ -357,8 +379,8 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         id: 'mm-c08-b',
         label: '乾脆回絕，明港正風',
         styleTag: '穩健',
-        checkStat: 'WIL',
-        difficulty: 52,
+        choiceKind: 'DETERMINISTIC',
+        costDelta: { SAN: -6 },
         outcomes: {
           SUCCESS: { text: '藤吉郎雖悻悻，沈記明鏡高懸的名聲卻傳了開。', resourceDelta: { REP: 10, SAN: 6 } },
           FAIL: { text: '回絕不成，藤吉郎倒打一耙，逢人說沈記「兩面人」。', resourceDelta: { REP: -8 } },
@@ -371,8 +393,8 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         checkStat: 'LUK',
         difficulty: 68,
         outcomes: {
-          CRIT: { text: '一網打盡，沈記獲官府嘉獎，海運特許在手。', resourceDelta: { CASH: 90, REP: 18 } },
-          SUCCESS: { text: '官府虛晃一槍，沈記安然脫身，還撈了賞錢。', resourceDelta: { CASH: 50, REP: 10 } },
+          CRIT: { text: '一網打盡，沈記獲官府嘉獎，海運特許在手。', resourceDelta: { CASH: 90, REP: 18 }, statDelta: { LUK: 2 } },
+          SUCCESS: { text: '官府虛晃一槍，沈記安然脫身，還撈了賞錢。', resourceDelta: { CASH: 50, REP: 10 }, statDelta: { LUK: 2 } },
           FAIL: { text: '應承不實，藤吉郎反咬沈記通匪，兩頭挨打。', resourceDelta: { CASH: -80, REP: -12, SAN: -8 } },
         },
       },
@@ -404,8 +426,8 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
         id: 'mm-c09-b',
         label: '只囤三百石自用，餘米照常賣',
         styleTag: '穩健',
-        checkStat: 'FIN',
-        difficulty: 55,
+        choiceKind: 'DETERMINISTIC',
+        costDelta: { HP: -8 },
         outcomes: {
           SUCCESS: { text: '薄利穩走，名聲無損，還積了放糧的口碑。', resourceDelta: { CASH: 35, REP: 8 } },
           FAIL: { text: '米價反覆，略虧腳力，總算全身而退。', resourceDelta: { CASH: -20, REP: 4 } },
@@ -1236,4 +1258,5 @@ export const MING_MERCHANT_EVENTS: EventCard[] = [
       },
     ],
   },
+  ...MING_EXPANSION_EVENTS,
 ];

@@ -344,6 +344,25 @@ function drawTitleBlock(ctx: CanvasRenderingContext2D, x: number, y: number, w: 
   ctx.font = '600 24px "Microsoft JhengHei", sans-serif';
   const tags = `${state.profile.nickname}　｜　${starText}　｜　${state.profile.fiveElementsClass}`;
   ctx.fillText(tags, x + (alignCenter ? w / 2 : 0), y + 138);
+  if (state.flags.includes('karma_boss_conquered')) {
+    const sx = alignCenter ? x + w / 2 + 170 : x + w - 95;
+    const sy = y - 18;
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(-0.14);
+    roundRect(ctx, -68, -26, 136, 52, 8);
+    ctx.fillStyle = 'rgba(153, 27, 27, 0.9)';
+    ctx.fill();
+    ctx.strokeStyle = '#f5d896';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = '900 22px "Noto Serif TC", "Microsoft JhengHei", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('逆天改命', 0, 1);
+    ctx.restore();
+  }
   ctx.restore();
 }
 

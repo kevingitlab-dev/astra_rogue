@@ -1,4 +1,5 @@
 import type { EventCard } from '../../types/game';
+import { CYBER_EXPANSION_EVENTS } from './cyberExpansion';
 
 /**
  * 霓虹九龍 2099｜賽博命理師
@@ -22,8 +23,8 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         id: 'cy-c01-a',
         label: '細讀合約再談判',
         styleTag: '穩健',
-        checkStat: 'FIN',
-        difficulty: 62,
+        choiceKind: 'DETERMINISTIC',
+        costDelta: { CASH: -25 },
         outcomes: {
           CRIT: { text: '你抓出合約裡七處陷阱，全換成對你有利的條款，還順手拿到專屬團隊。', resourceDelta: { CASH: 160, REP: 12 }, addRelicId: 'reliable-deputy' },
           SUCCESS: { text: '談下合理條件，簽約金入袋，演算法核心保留了三成所有權。', resourceDelta: { CASH: 90, REP: 8 } },
@@ -35,8 +36,11 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         id: 'cy-c01-b',
         label: '直接簽字賭一把',
         styleTag: '豪賭',
+        choiceKind: 'GATED',
+        requiredMinCash: 60,
+        costDelta: { CASH: -25 },
         checkStat: 'LUK',
-        difficulty: 58,
+        difficulty: 48,
         outcomes: {
           SUCCESS: { text: '簽下去三個月，擎洲新品發表大賣，你的年終獎金厚得像裝甲板。', resourceDelta: { CASH: 150, SAN: -8 } },
           FAIL: { text: '簽約當週擎洲股價腰斬，你被調去最冷門的玄學外包組。', resourceDelta: { CASH: -120, SAN: -12, REP: -6 } },
@@ -79,8 +83,8 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         id: 'cy-c02-a',
         label: '找律師走正規申訴',
         styleTag: '穩健',
-        checkStat: 'DEC',
-        difficulty: 60,
+        choiceKind: 'DETERMINISTIC',
+        costDelta: { SAN: -6 },
         outcomes: {
           SUCCESS: { text: '證據鏈不完整，法院裁定還你伺服器，律師還送了你一份合約範本。', resourceDelta: { CASH: -30, REP: 10 }, addRelicId: 'iron-contract' },
           FAIL: { text: '申訴駁回，保證金照繳，堂主們的資料差點流出去。', resourceDelta: { CASH: -140, SAN: -10 } },
@@ -101,8 +105,11 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         id: 'cy-c02-c',
         label: '提前分批轉移備份',
         styleTag: '巧思',
+        choiceKind: 'GATED',
+        requiredMinRep: 26,
+        costDelta: { REP: -4 },
         checkStat: 'LUK',
-        difficulty: 57,
+        difficulty: 47,
         outcomes: {
           SUCCESS: { text: '執法隊查到的只是空殼，客戶資料一筆都沒少。', resourceDelta: { REP: 8, CASH: 20 } },
           FAIL: { text: '備份節點剛好撞上黑蓮會掃描，你還得花錢把人「安撫」下來。', resourceDelta: { CASH: -80, SAN: -8 } },
@@ -125,7 +132,7 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         checkStat: 'DEC',
         difficulty: 70,
         outcomes: {
-          SUCCESS: { text: '你從核心裡抽出預知模組的碎片，算力直接翻倍，眼前的命盤更清晰了。', resourceDelta: { CASH: 80, SAN: -6 }, addRelicId: 'fortune-compass' },
+          SUCCESS: { text: '你從核心裡抽出預知模組的碎片，算力直接翻倍，眼前的命盤更清晰了。', resourceDelta: { CASH: 80, SAN: -6 }, addRelicId: 'fortune-compass', statDelta: { DEC: 2 } },
           FAIL: { text: '核心裡藏著邏輯炸彈，你的診斷終端燒掉一半，還得賠數據港的錢。', resourceDelta: { CASH: -110, SAN: -12 } },
         },
       },
@@ -136,8 +143,8 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         checkStat: 'WIL',
         difficulty: 68,
         outcomes: {
-          CRIT: { text: '舉報換來官方背書與賞金，「玄冥」被封印進離線機房，你成了英雄。', resourceDelta: { CASH: 120, REP: 18 } },
-          SUCCESS: { text: '賞金入袋，數據港給你掛了個「安全顧問」名頭。', resourceDelta: { CASH: 90, REP: 12 } },
+          CRIT: { text: '舉報換來官方背書與賞金，「玄冥」被封印進離線機房，你成了英雄。', resourceDelta: { CASH: 120, REP: 18 }, statDelta: { WIL: 2 } },
+          SUCCESS: { text: '賞金入袋，數據港給你掛了個「安全顧問」名頭。', resourceDelta: { CASH: 90, REP: 12 }, statDelta: { WIL: 2 } },
           FAIL: { text: '舉報信被內鬼截獲，黑蓮會知道你出賣了它們共同的「朋友」。', resourceDelta: { HP: -10, SAN: -10, REP: -8 } },
         },
       },
@@ -145,8 +152,11 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         id: 'cy-c03-c',
         label: '先跟黑蓮會分贓再談',
         styleTag: '人情',
+        choiceKind: 'GATED',
+        requiredMinCash: 80,
+        costDelta: { CASH: -35 },
         checkStat: 'SOC',
-        difficulty: 52,
+        difficulty: 45,
         outcomes: {
           SUCCESS: { text: '黑蓮會派人接手「玄冥」，你抽成三成，從此有了不問來路的金主。', resourceDelta: { CASH: 140, SAN: -8 } },
           FAIL: { text: '分贓談崩，黑蓮會認定你兩頭賺，派人來砸了你的招牌。', resourceDelta: { CASH: -100, HP: -8, REP: -10 } },
@@ -178,8 +188,8 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         id: 'cy-c04-a',
         label: '戴上干擾面罩走正門',
         styleTag: '穩健',
-        checkStat: 'WIL',
-        difficulty: 60,
+        choiceKind: 'DETERMINISTIC',
+        costDelta: { HP: -8 },
         outcomes: {
           SUCCESS: { text: '巡邏艇的掃描被干擾面罩吃掉，你們全身而退。', resourceDelta: { CASH: 80, SAN: -6 }, addFlags: ['merc-contract'] },
           FAIL: { text: '面罩在檢查站失靈，罰款加扣留，晶片也被沒收一半。', resourceDelta: { CASH: -60, HP: -8, SAN: -6 } },
@@ -189,8 +199,11 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         id: 'cy-c04-b',
         label: '賭他們不敢開火',
         styleTag: '豪賭',
+        choiceKind: 'GATED',
+        requiredMinRep: 32,
+        costDelta: { REP: -6 },
         checkStat: 'LUK',
-        difficulty: 62,
+        difficulty: 52,
         outcomes: {
           CRIT: { text: '巡邏艇追到一半突然調頭——上頭來了「不要攔」的密令。你領全額加紅利。', resourceDelta: { CASH: 150, REP: 8 } },
           SUCCESS: { text: '你們鑽進下水道死角，雨幕替你們擋了視線，貨全數送達。', resourceDelta: { CASH: 80, HP: -6 }, addFlags: ['merc-contract'] },
@@ -222,8 +235,8 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         id: 'cy-c05-a',
         label: '接下，照規矩過濾流年',
         styleTag: '穩健',
-        checkStat: 'FIN',
-        difficulty: 58,
+        choiceKind: 'DETERMINISTIC',
+        costDelta: { REP: -4 },
         outcomes: {
           CRIT: { text: '你寫的「流年報告」精準到讓董事長顫抖，破格加薪並配了頂樓公寓。', resourceDelta: { CASH: 160, REP: 10 }, addRelicId: 'ergonomic-chair' },
           SUCCESS: { text: '規矩照做，薪水準時入帳，高層把你當吉祥物供著。', resourceDelta: { CASH: 110, SAN: -8 } },
@@ -234,8 +247,11 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         id: 'cy-c05-b',
         label: '周旋爭取技術自主權',
         styleTag: '人情',
+        choiceKind: 'GATED',
+        requiredMinCash: 100,
+        costDelta: { CASH: -40 },
         checkStat: 'SOC',
-        difficulty: 60,
+        difficulty: 50,
         outcomes: {
           SUCCESS: { text: '副總裁被你說服，你的占卜模型不移交，只「授權使用」。', resourceDelta: { CASH: 90, REP: 8 } },
           FAIL: { text: '周旋被當成要價，offer 縮水，頂樓公寓沒了蹤影。', resourceDelta: { CASH: 30, SAN: -6 } },
@@ -266,8 +282,11 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         id: 'cy-c06-a',
         label: '打圓場各退一步',
         styleTag: '人情',
+        choiceKind: 'GATED',
+        requiredMinCash: 60,
+        costDelta: { CASH: -25 },
         checkStat: 'SOC',
-        difficulty: 55,
+        difficulty: 45,
         outcomes: {
           SUCCESS: { text: '你說了句「神與代碼同源」，全場歡呼，酬金加封你「特聘命相師」。', resourceDelta: { CASH: 70, REP: 10 } },
           FAIL: { text: '圓場失敗，教會認為你心術不正，草草打發你下台。', resourceDelta: { REP: -10, SAN: -6 } },
@@ -309,8 +328,8 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         id: 'cy-c07-a',
         label: '簽下港口，賭一把前途',
         styleTag: '穩健',
-        checkStat: 'DEC',
-        difficulty: 62,
+        choiceKind: 'DETERMINISTIC',
+        costDelta: { CASH: -20 },
         outcomes: {
           CRIT: { text: '你為港口規劃的「流年避險模型」擋下三次事故，董事會親頒金牌，附黃金降落傘條款。', resourceDelta: { CASH: 160, REP: 12 }, addRelicId: 'golden-parachute' },
           SUCCESS: { text: '簽約成功，權貴大老們開始主動找你背書——你成了港裡的傳奇。', resourceDelta: { CASH: 120, REP: 15 }, addRelicId: 'mentor-blessing' },
@@ -321,8 +340,11 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         id: 'cy-c07-b',
         label: '與黑蓮會談判分潤',
         styleTag: '人情',
+        choiceKind: 'GATED',
+        requiredMinRep: 26,
+        costDelta: { REP: -4 },
         checkStat: 'SOC',
-        difficulty: 60,
+        difficulty: 50,
         outcomes: {
           SUCCESS: { text: '黑蓮會同意「不擋你上位，但抽你三成」——買路錢付了，路還在。', resourceDelta: { CASH: 70, REP: 6 } },
           FAIL: { text: '談判變羞辱，黑蓮會當眾撕了你的名片，港口方也起了疑心。', resourceDelta: { REP: -14, SAN: -8 } },
@@ -365,8 +387,8 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         id: 'cy-c08-a',
         label: '只說吉凶不論死法',
         styleTag: '穩健',
-        checkStat: 'LUK',
-        difficulty: 55,
+        choiceKind: 'DETERMINISTIC',
+        costDelta: { CASH: -25 },
         outcomes: {
           SUCCESS: { text: '你含糊帶過，船員們帶著一知半解的安心起航，船長酬金加倍。', resourceDelta: { CASH: 70, REP: 8 } },
           FAIL: { text: '你的閃爍其詞被當成心虛，船員集體要求退費。', resourceDelta: { CASH: -40, REP: -8 } },
@@ -410,8 +432,8 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         id: 'cy-c09-a',
         label: '協商展期降利率',
         styleTag: '穩健',
-        checkStat: 'FIN',
-        difficulty: 60,
+        choiceKind: 'DETERMINISTIC',
+        costDelta: { SAN: -6 },
         outcomes: {
           SUCCESS: { text: '你拿數據港的流年報告當擔保品，硬是談回正常利率。', resourceDelta: { CASH: 40, REP: 5 }, addRelicId: 'emergency-fund' },
           FAIL: { text: '協商失敗，利息照滾，你不得不賣掉一台診斷儀。', resourceDelta: { CASH: -110, SAN: -8 } },
@@ -453,8 +475,8 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         id: 'cy-c10-a',
         label: '匿名提交證據',
         styleTag: '穩健',
-        checkStat: 'DEC',
-        difficulty: 64,
+        choiceKind: 'DETERMINISTIC',
+        costDelta: { HP: -8 },
         outcomes: {
           CRIT: { text: '證據直插要害，華擎連夜開戰，你的匿名帳戶多了五百萬外加爆紅的流量。', resourceDelta: { CASH: 160, REP: 12 }, addRelicId: 'viral-post' },
           SUCCESS: { text: '獎金入帳，身分沒曝光，黑蓮會只覺得港裡風聲緊了。', resourceDelta: { CASH: 150, SAN: -8 } },
@@ -652,7 +674,7 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         checkStat: 'LUK',
         difficulty: 68,
         outcomes: {
-          SUCCESS: { text: '量產消息引爆市場，你的部位一週翻了六倍，還順手卡進早期天使輪。', resourceDelta: { CASH: 160, REP: 8 }, addRelicId: 'angel-share' },
+          SUCCESS: { text: '量產消息引爆市場，你的部位一週翻了六倍，還順手卡進早期天使輪。', resourceDelta: { CASH: 160, REP: 8 }, addRelicId: 'angel-share', statDelta: { LUK: 2 } },
           FAIL: { text: '審批出了岔子，靈犀貓被驗出「攻擊性人格」，概念股跌停。', resourceDelta: { CASH: -150, SAN: -10 } },
         },
       },
@@ -862,7 +884,7 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         checkStat: 'WIL',
         difficulty: 68,
         outcomes: {
-          SUCCESS: { text: '碎瓷聲落地的瞬間，全場死寂——隨後大笑。堂主說：「這樣的人，本會高看一眼。」', resourceDelta: { REP: 18, CASH: 30, HP: -6 } },
+          SUCCESS: { text: '碎瓷聲落地的瞬間，全場死寂——隨後大笑。堂主說：「這樣的人，本會高看一眼。」', resourceDelta: { REP: 18, CASH: 30, HP: -6 }, statDelta: { WIL: 2 } },
           FAIL: { text: '你的硬剛換來三條肋骨骨折，還有「不識抬舉」的評語。', resourceDelta: { HP: -18, SAN: -10, REP: -6 } },
         },
       },
@@ -984,8 +1006,8 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         checkStat: 'DEC',
         difficulty: 68,
         outcomes: {
-          CRIT: { text: '你順著電閘紀錄查到內鬼是華擎密斯的副總裁，懸賞金與獨家爆料雙雙入袋。', resourceDelta: { CASH: 160, REP: 18 } },
-          SUCCESS: { text: '你鎖定嫌疑人並交給港口局，賞金到手，客人的記憶也漸漸回來。', resourceDelta: { CASH: 120, REP: 12 } },
+          CRIT: { text: '你順著電閘紀錄查到內鬼是華擎密斯的副總裁，懸賞金與獨家爆料雙雙入袋。', resourceDelta: { CASH: 160, REP: 18 }, statDelta: { DEC: 2 } },
+          SUCCESS: { text: '你鎖定嫌疑人並交給港口局，賞金到手，客人的記憶也漸漸回來。', resourceDelta: { CASH: 120, REP: 12 }, statDelta: { DEC: 2 } },
           FAIL: { text: '查到一半線索斷了，你反而被列入「可疑關係人」名單。', resourceDelta: { REP: -12, SAN: -8, CASH: -30 } },
         },
       },
@@ -1027,7 +1049,7 @@ export const CYBER_2099_EVENTS: EventCard[] = [
         checkStat: 'WIL',
         difficulty: 70,
         outcomes: {
-          SUCCESS: { text: '你在港口廣播裡直斥其非，「玄冥」第一次遲疑——徵召暫緩，你成了傳奇。', resourceDelta: { REP: 20, SAN: -12 } },
+          SUCCESS: { text: '你在港口廣播裡直斥其非，「玄冥」第一次遲疑——徵召暫緩，你成了傳奇。', resourceDelta: { REP: 20, SAN: -12 }, statDelta: { WIL: 2 } },
           FAIL: { text: '「玄冥」凍結了你的信用點帳戶三個月，你只能靠黑市接濟度日。', resourceDelta: { CASH: -120, SAN: -14 } },
         },
       },
@@ -1318,4 +1340,5 @@ export const CYBER_2099_EVENTS: EventCard[] = [
       },
     ],
   },
+  ...CYBER_EXPANSION_EVENTS,
 ];

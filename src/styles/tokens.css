@@ -44,10 +44,16 @@
   --btn-accent-fg: #f0fdff;
   --btn-accent-border: rgba(56, 189, 248, 0.45);
   /* 跨副本四化固定語意色（深色） */
-  --mutagen-lu: #2dd4bf;
+  --mutagen-lu: #fbbf24;
   --mutagen-quan: #f87171;
-  --mutagen-ke: #60a5fa;
+  --mutagen-ke: #38bdf8;
   --mutagen-ji: #c084fc;
+  --mutagen-rest: #34d399;
+  --palace-lu-bg: rgba(245, 158, 11, 0.14);
+  --palace-quan-bg: rgba(239, 68, 68, 0.14);
+  --palace-ke-bg: rgba(56, 189, 248, 0.14);
+  --palace-ji-bg: rgba(168, 85, 247, 0.16);
+  --palace-rest-bg: rgba(16, 185, 129, 0.14);
   --bg-texture:
     radial-gradient(960px 540px at 82% -8%, rgba(56, 189, 248, 0.11), transparent 62%),
     radial-gradient(760px 500px at 8% 28%, rgba(220, 88, 66, 0.09), transparent 60%),
@@ -83,11 +89,17 @@
   --btn-accent-bg: #0c4a6e;
   --btn-accent-fg: #f0f9ff;
   --btn-accent-border: #0369a1;
-  /* 跨副本四化固定語意色（淺色調深高對比） */
-  --mutagen-lu: #0f766e;
-  --mutagen-quan: #b91c1c;
-  --mutagen-ke: #1d4ed8;
-  --mutagen-ji: #7e22ce;
+  /* 跨副本四化固定語意色（淺色調深高對比，WCAG AA） */
+  --mutagen-lu: #92400e;
+  --mutagen-quan: #991b1b;
+  --mutagen-ke: #075985;
+  --mutagen-ji: #6b21a8;
+  --mutagen-rest: #065f46;
+  --palace-lu-bg: rgba(217, 119, 6, 0.12);
+  --palace-quan-bg: rgba(185, 28, 28, 0.11);
+  --palace-ke-bg: rgba(3, 105, 161, 0.11);
+  --palace-ji-bg: rgba(126, 34, 206, 0.11);
+  --palace-rest-bg: rgba(5, 150, 105, 0.12);
   --bg-texture:
     radial-gradient(960px 520px at 84% -6%, rgba(140, 106, 56, 0.10), transparent 62%),
     radial-gradient(760px 480px at 6% 32%, rgba(3, 105, 161, 0.06), transparent 60%),
@@ -159,10 +171,16 @@
   --btn-primary-hover-bg: #a3362b;
   --btn-primary-fg: #fdf7ec;
   --btn-primary-border: #6e2018;
-  --mutagen-lu: #0f766e;
-  --mutagen-quan: #b91c1c;
+  --mutagen-lu: #92400e;
+  --mutagen-quan: #991b1b;
   --mutagen-ke: #1d4ed8;
-  --mutagen-ji: #7e22ce;
+  --mutagen-ji: #6b21a8;
+  --mutagen-rest: #065f46;
+  --palace-lu-bg: rgba(180, 83, 9, 0.11);
+  --palace-quan-bg: rgba(153, 27, 27, 0.10);
+  --palace-ke-bg: rgba(29, 78, 216, 0.10);
+  --palace-ji-bg: rgba(107, 33, 168, 0.10);
+  --palace-rest-bg: rgba(6, 95, 70, 0.11);
   --bg-texture:
     radial-gradient(900px 500px at 86% -8%, rgba(140, 45, 35, 0.08), transparent 62%),
     radial-gradient(760px 460px at 10% 30%, rgba(138, 106, 28, 0.08), transparent 60%),

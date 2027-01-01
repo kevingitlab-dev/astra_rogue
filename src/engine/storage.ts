@@ -1,4 +1,5 @@
 import type { CodexStore, GameState } from '../types/game';
+import { migrateGameState } from './gameEngine';
 
 const SAVE_KEY = 'astra-rogue-save';
 const TRASH_KEY = 'astra-rogue-save-trash';
@@ -20,7 +21,9 @@ export function saveGame(state: GameState): boolean {
 
 export function loadGame(): GameState | null {
   if (!hasStorage()) return null;
-  return safeParse<GameState>(localStorage.getItem(SAVE_KEY));
+  const parsed = safeParse<Partial<GameState>>(localStorage.getItem(SAVE_KEY));
+  if (!parsed || !parsed.scenarioId || !parsed.profile) return null;
+  return migrateGameState(parsed);
 }
 
 export function hasSave(): boolean {
@@ -65,16 +68,20 @@ export function purgeTrash(): void {
 
 /* ---------- 命運圖鑑 ---------- */
 function emptyCodex(): CodexStore {
-  return { unlockedEndingIds: [], unlockedRelicIds: [], completedRuns: [] };
+  return { unlockedEndingIds: [], unlockedRelicIds: [], maxAscensionUnlocked: 0, completedRuns: [] };
 }
 
 export function loadCodex(): CodexStore {
   if (!hasStorage()) return emptyCodex();
   const parsed = safeParse<CodexStore>(localStorage.getItem(CODEX_KEY));
   if (!parsed) return emptyCodex();
+  const maxAsc = typeof parsed.maxAscensionUnlocked === 'number' && Number.isFinite(parsed.maxAscensionUnlocked)
+    ? Math.max(0, Math.min(5, Math.floor(parsed.maxAscensionUnlocked)))
+    : 0;
   return {
     unlockedEndingIds: Array.isArray(parsed.unlockedEndingIds) ? parsed.unlockedEndingIds : [],
     unlockedRelicIds: Array.isArray(parsed.unlockedRelicIds) ? parsed.unlockedRelicIds : [],
+    maxAscensionUnlocked: maxAsc,
     completedRuns: Array.isArray(parsed.completedRuns) ? parsed.completedRuns : []
   };
 }
@@ -101,6 +108,18 @@ export function unlockRelics(relicIds: string[]): void {
   if (changed) saveCodex(codex);
 }
 
+/** 以目前最高已解鎖層級完成非早逝結局時，解鎖下一層天劫（最高 5）。 */
+export function unlockNextAscension(clearedLevel: number): number {
+  const codex = loadCodex();
+  const currentMax = codex.maxAscensionUnlocked ?? 0;
+  if (clearedLevel >= currentMax && currentMax < 5) {
+    codex.maxAscensionUnlocked = Math.min(5, clearedLevel + 1);
+    saveCodex(codex);
+    return codex.maxAscensionUnlocked;
+  }
+  return currentMax;
+}
+
 export function recordCompletedRun(entry: CodexStore['completedRuns'][number]): void {
   const codex = loadCodex();
   codex.completedRuns.unshift(entry);
@@ -123,6 +142,10 @@ export function importCodexJson(json: string): ImportResult {
   const relicSet = new Set([...merged.unlockedRelicIds, ...(parsed.unlockedRelicIds ?? [])]);
   merged.unlockedEndingIds = [...endingSet];
   merged.unlockedRelicIds = [...relicSet];
+  merged.maxAscensionUnlocked = Math.max(
+    merged.maxAscensionUnlocked ?? 0,
+    typeof parsed.maxAscensionUnlocked === 'number' ? Math.max(0, Math.min(5, Math.floor(parsed.maxAscensionUnlocked))) : 0
+  );
   const runs = [...(parsed.completedRuns ?? []), ...merged.completedRuns];
   const seen = new Set<string>();
   merged.completedRuns = runs.filter(r => {
@@ -132,7 +155,7 @@ export function importCodexJson(json: string): ImportResult {
   }).slice(0, 50);
   if (!saveCodex(merged)) return { ok: false, message: '寫入 localStorage 失敗（空間不足？）。' };
   try { localStorage.setItem(BACKUP_KEY, JSON.stringify(merged)); } catch { /* 備份副本非必要 */ }
-  return { ok: true, message: `匯入成功：結局 ${merged.unlockedEndingIds.length} 種、遺物 ${merged.unlockedRelicIds.length} 件、通關紀錄 ${merged.completedRuns.length} 筆。` };
+  return { ok: true, message: `匯入成功：結局 ${merged.unlockedEndingIds.length} 種、遺物 ${merged.unlockedRelicIds.length} 件、最高天劫 ${merged.maxAscensionUnlocked}、通關紀錄 ${merged.completedRuns.length} 筆。` };
 }
 
 export function exportSaveJson(): string | null {
@@ -141,10 +164,11 @@ export function exportSaveJson(): string | null {
 }
 
 export function importSaveJson(json: string): ImportResult {
-  const parsed = safeParse<GameState>(json);
+  const parsed = safeParse<Partial<GameState>>(json);
   if (!parsed || !parsed.version || !parsed.scenarioId || !parsed.profile) {
     return { ok: false, message: '存檔 JSON 驗證失敗（缺少 version／scenarioId／profile）。' };
   }
-  if (!saveGame(parsed)) return { ok: false, message: '寫入 localStorage 失敗（空間不足？）。' };
+  const migrated = migrateGameState(parsed);
+  if (!saveGame(migrated)) return { ok: false, message: '寫入 localStorage 失敗（空間不足？）。' };
   return { ok: true, message: '存檔匯入成功，即將載入。' };
 }

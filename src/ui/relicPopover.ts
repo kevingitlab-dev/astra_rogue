@@ -1,5 +1,6 @@
 import type { Relic } from '../types/game';
-import { getRelic } from '../data/relics';
+import { ARCHETYPE_META, getRelic } from '../data/relics';
+import { getRelicSellValue, getRelicShopPrice } from '../engine/gameEngine';
 import { icon } from './icons';
 
 const RARITY_LABEL: Record<string, string> = {
@@ -36,9 +37,19 @@ export function buildRelicCard(relic: Relic, opts: { compact?: boolean } = {}): 
   const body = el('div', 'relic-detail-body');
   body.append(
     el('div', 'relic-detail-name', relic.name),
-    el('div', `relic-detail-rarity rarity-text-${relic.rarity.toLowerCase()}`, `${RARITY_LABEL[relic.rarity] ?? relic.rarity}遺物`),
-    el('p', 'relic-detail-desc', relic.description)
+    el('div', `relic-detail-rarity rarity-text-${relic.rarity.toLowerCase()}`, `${RARITY_LABEL[relic.rarity] ?? relic.rarity}信物`)
   );
+  if (relic.archetypes && relic.archetypes.length > 0) {
+    const archRow = el('div', 'market-arch-row');
+    for (const a of relic.archetypes) {
+      archRow.appendChild(el('span', 'arch-mini-tag', ARCHETYPE_META[a].shortName));
+    }
+    body.appendChild(archRow);
+  }
+  body.appendChild(el('p', 'relic-detail-desc', relic.description));
+  if (relic.rarity !== 'AWAKENED') {
+    body.appendChild(el('div', 'relic-detail-price', `星市參考價 ${getRelicShopPrice(relic)} ／ 變賣 ${getRelicSellValue(relic)}`));
+  }
   card.append(iconWrap, body);
   return card;
 }
@@ -67,7 +78,7 @@ export function openRelicPopover(relicId: string, anchor: HTMLElement): void {
     pop.classList.add('as-sheet');
   } else {
     pop.style.position = 'fixed';
-    pop.style.top = `${Math.min(window.innerHeight - 180, rect.bottom + 10)}px`;
+    pop.style.top = `${Math.min(window.innerHeight - 210, rect.bottom + 10)}px`;
     pop.style.left = `${Math.max(12, Math.min(window.innerWidth - 340, rect.left))}px`;
   }
 

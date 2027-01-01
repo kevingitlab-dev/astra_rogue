@@ -4,13 +4,20 @@ import { getLunarMonthDays, TIME_INDEX_LABELS, buildNatalProfile } from '../engi
 import { loadAiSettings, saveAiSettings, testOllamaConnection, OLLAMA_CORS_COMMAND, OLLAMA_CORS_COMMAND_STRICT } from '../ai/storyteller';
 import { showToast } from './toast';
 import { unlockAudio } from '../audio/synthSfx';
-import { STAT_LABEL } from '../engine/gameEngine';
+import {
+  ACTIVE_SKILL_DEFS,
+  ASCENSION_INFO,
+  STARTER_RELIC_BY_TRAIT,
+  STAT_LABEL
+} from '../engine/gameEngine';
+import { getRelic } from '../data/relics';
+import { loadCodex } from '../engine/storage';
 import { withIcon, icon } from './icons';
 import { SCENARIO_ART } from './scenarioArt';
 import { applyScenarioAttr } from './theme';
 
 export interface SetupCallbacks {
-  onStart: (input: PlayerBirthInput, scenarioId: ScenarioId, aiEnabled: boolean) => void;
+  onStart: (input: PlayerBirthInput, scenarioId: ScenarioId, aiEnabled: boolean, ascensionLevel: number) => void;
   onContinueSave: () => void;
 }
 
@@ -35,6 +42,9 @@ export function renderSetup(container: HTMLElement, callbacks: SetupCallbacks, o
   container.replaceChildren();
 
   const ai = loadAiSettings();
+  const codex = loadCodex();
+  const maxAscUnlocked = codex.maxAscensionUnlocked ?? 0;
+  let ascensionLevel = 0;
   let aiEnabled = false;
   let scenarioId: ScenarioId = 'taipei-2027';
   let calendarType: 'solar' | 'lunar' = 'solar';
@@ -221,7 +231,17 @@ export function renderSetup(container: HTMLElement, callbacks: SetupCallbacks, o
       for (const [label] of labels) {
         statLine.appendChild(el('span', 'stat-chip', label));
       }
-      preview.append(line1, line2, line3, statLine);
+      const starterId = STARTER_RELIC_BY_TRAIT[p.natalTrait.effectKey];
+      const starter = starterId ? getRelic(starterId) : undefined;
+      const skill = ACTIVE_SKILL_DEFS[p.natalTrait.effectKey];
+      const kitBox = el('div', 'preview-kit');
+      if (starter) {
+        kitBox.appendChild(el('div', 'preview-kit-item', `開局信物：${starter.icon} ${starter.name} — ${starter.description}`));
+      }
+      if (skill) {
+        kitBox.appendChild(el('div', 'preview-kit-item', `本命星術：✦ 【${skill.name}】（冷卻 3 年）— ${skill.description}`));
+      }
+      preview.append(line1, line2, line3, statLine, kitBox);
     } catch {
       preview.textContent = '命盤試算失敗，請檢查日期是否有效。';
     }
@@ -431,6 +451,33 @@ export function renderSetup(container: HTMLElement, callbacks: SetupCallbacks, o
 
   aiBlock.appendChild(aiPanel);
 
+  /* ---------- 天劫難度選擇器（Ascension 0–5） ---------- */
+  const ascBlock = el('fieldset', 'ascension-field');
+  ascBlock.appendChild(el('legend', undefined, `天劫難度層級（已解鎖：0–${maxAscUnlocked}）`));
+  const ascGrid = el('div', 'ascension-grid');
+  const ascDesc = el('div', 'ascension-desc', ASCENSION_INFO[0].desc);
+  ascDesc.setAttribute('aria-live', 'polite');
+  const ascBtns: HTMLButtonElement[] = [];
+  for (const info of ASCENSION_INFO) {
+    const locked = info.level > maxAscUnlocked;
+    const b = el('button', `asc-btn${info.level === 0 ? ' active' : ''}${locked ? ' is-locked' : ''}`);
+    b.type = 'button';
+    b.disabled = locked;
+    b.append(
+      el('span', 'asc-level', locked ? `🔒 ${info.level}` : `天劫 ${info.level}`),
+      el('span', 'asc-name', info.name)
+    );
+    b.title = locked ? `以天劫 ${info.level - 1} 完成任意非早逝結局後解鎖` : info.desc;
+    b.addEventListener('click', () => {
+      ascensionLevel = info.level;
+      ascBtns.forEach(x => x.classList.toggle('active', x === b));
+      ascDesc.textContent = `【天劫 ${info.level}・${info.name}】${info.desc}`;
+    });
+    ascBtns.push(b);
+    ascGrid.appendChild(b);
+  }
+  ascBlock.append(ascGrid, ascDesc);
+
   /* ---------- 開始按鈕 ---------- */
   const startBtn = el('button', 'btn btn-primary btn-start', '開始十年命運旅程 →');
   startBtn.type = 'button';
@@ -447,10 +494,10 @@ export function renderSetup(container: HTMLElement, callbacks: SetupCallbacks, o
       showToast('請先輸入 Gemini API Key，或關閉 AI 說書人改用本地劇本。', { variant: 'warn', durationMs: 6000 });
       return;
     }
-    callbacks.onStart(readInput(), scenarioId, aiEnabled);
+    callbacks.onStart(readInput(), scenarioId, aiEnabled, ascensionLevel);
   });
 
-  card.append(nicknameRow, genderRow, calRow, ymdRow, lunarOnly, timeRow, preview, presetRow, scenarioField, aiBlock, startBtn);
+  card.append(nicknameRow, genderRow, calRow, ymdRow, lunarOnly, timeRow, preview, presetRow, scenarioField, ascBlock, aiBlock, startBtn);
   container.appendChild(card);
 
   void refreshDays().then(() => refreshPreview());

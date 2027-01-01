@@ -2,14 +2,37 @@ import './styles/tokens.css';
 import './styles/layout.css';
 import './styles/print.css';
 
-import type { EventChoice, GameState, OutcomeTier, PlayerBirthInput, ScenarioId } from './types/game';
+import type { EventChoice, FateWagerType, GameState, OutcomeTier, PalaceNode, PlayerBirthInput, ScenarioId } from './types/game';
 import {
-  createNewGame, resolveChoice, advanceYear, finishRun, checkEarlyTrigger,
-  drawNextEvent, rerollCurrentEvent, recordAiResolution, getMatchedEnding,
-  EVENTS_PER_YEAR, lastAnnualNotes, ensureRelicState,
-  activateZiweiEdict, toggleKarmaBond, toggleTianjiBlind
+  activateNatalSkill,
+  activateZiweiEdict,
+  advanceYear,
+  beginYear,
+  closeStarMarket,
+  createNewGame,
+  determineNextActionAfterResolution,
+  drawNextEvent,
+  finishRun,
+  getMatchedEnding,
+  lastAnnualNotes,
+  recordAiResolution,
+  rerollCurrentEvent,
+  resolveChoice,
+  selectPalaceNode,
+  setFateWager,
+  toggleKarmaBond,
+  toggleTianjiBlind
 } from './engine/gameEngine';
-import { saveGame, loadGame, hasSave, clearSaveOnPlayerChoice, unlockEnding, unlockRelics, recordCompletedRun } from './engine/storage';
+import {
+  clearSaveOnPlayerChoice,
+  hasSave,
+  loadGame,
+  recordCompletedRun,
+  saveGame,
+  unlockEnding,
+  unlockNextAscension,
+  unlockRelics
+} from './engine/storage';
 import { renderSetup } from './ui/setupView';
 import { renderStage } from './ui/stageView';
 import { renderEnding } from './ui/endingView';
@@ -18,7 +41,7 @@ import { openCodexDrawer } from './ui/codexDrawer';
 import { openHelpModal } from './ui/helpModal';
 import { openRelicDraft } from './ui/relicDraft';
 import { showToast } from './ui/toast';
-import { isMuted, toggleMuted, unlockAudio, playEndingFanfare } from './audio/synthSfx';
+import { isMuted, playEndingFanfare, sfxActiveSkill, sfxBossWarning, toggleMuted, unlockAudio } from './audio/synthSfx';
 import { adjudicateEvent, loadAiSettings } from './ai/storyteller';
 import { buildEventPrompt } from './export/promptBuilder';
 import { getEnding } from './data/endings';
@@ -179,10 +202,10 @@ function showYearBanner(isDecadalShift: boolean): void {
 }
 
 /* ───────── 流程 ───────── */
-function startRun(input: PlayerBirthInput, scenarioId: ScenarioId, withAi: boolean): void {
+function startRun(input: PlayerBirthInput, scenarioId: ScenarioId, withAi: boolean, ascensionLevel: number): void {
   aiEnabled = withAi;
   endingRecorded = false;
-  game = createNewGame(input, scenarioId);
+  game = createNewGame(input, scenarioId, ascensionLevel);
   applyScenarioAttr(scenarioId);
   persist();
   screen = 'game';
@@ -196,7 +219,6 @@ function continueSave(): void {
     return;
   }
   game = loaded;
-  ensureRelicState(game);
   applyScenarioAttr(loaded.scenarioId);
   aiEnabled = false;
   endingRecorded = loaded.phase === 'ENDING';
@@ -206,17 +228,6 @@ function continueSave(): void {
   }
   render();
   showToast('存檔已載入，命運繼續。', { variant: 'success' });
-}
-
-function drawAndRender(): void {
-  if (!game) return;
-  game.currentEvent = drawNextEvent(game);
-  if (!game.currentEvent) {
-    proceedAfterResolution();
-    return;
-  }
-  game.phase = 'EVENT_SELECT';
-  persist();
 }
 
 function doAdvanceYear(): void {
@@ -237,33 +248,56 @@ function doAdvanceYear(): void {
 
 function proceedAfterResolution(): void {
   if (!game) return;
-  const trigger = checkEarlyTrigger(game);
-  if (trigger) {
-    finishRun(game, trigger);
-    persist();
-    screen = 'ending';
-    render();
-    return;
-  }
-  if (game.eventsCompletedThisYear >= EVENTS_PER_YEAR) {
-    // 第 3／7 年底：星象機緣・遺物三選一（每局僅一次）
-    const yIdx = game.currentYearIndex;
-    const draftFlag = yIdx === 2 ? 'relic-draft-y3' : yIdx === 6 ? 'relic-draft-y7' : null;
-    if (draftFlag && !game.flags.includes(draftFlag)) {
-      game.flags.push(draftFlag);
-      openRelicDraft(game, () => {
-        persist();
-        doAdvanceYear();
-      });
+  const next = determineNextActionAfterResolution(game);
+  switch (next.type) {
+    case 'ENDING':
+      finishRun(game, next.trigger);
       persist();
+      screen = 'ending';
+      render();
       return;
-    }
-    doAdvanceYear();
-    return;
+    case 'NEXT_BOSS_STAGE':
+      sfxBossWarning();
+      persist();
+      render();
+      showToast(`迎戰下一階段：${game.currentEvent?.title ?? '試煉繼續'}`, { variant: 'warn', durationMs: 2800 });
+      return;
+    case 'MID_BOSS_REWARD_DRAFT':
+      persist();
+      render();
+      showToast('小限試煉兩關全勝！獲得資金 +40 與一件稀有以上信物！', { variant: 'success', durationMs: 4200 });
+      openRelicDraft(
+        game,
+        () => {
+          persist();
+          doAdvanceYear();
+        },
+        {
+          minRarity: 'RARE',
+          title: '小限凱旋・任選一件稀有信物',
+          subtitle: '你完美通過第 4 年小限試煉！除資金 +40 外，可再帶走一件強力信物。'
+        }
+      );
+      return;
+    case 'OPEN_MARKET':
+      persist();
+      render();
+      showToast('抵達流年關鍵節點，已開啟流年星市！', { variant: 'info', durationMs: 3200 });
+      return;
+    case 'START_MID_BOSS':
+      sfxBossWarning();
+      persist();
+      render();
+      showToast('第 4 年末【小限試煉】開啟！連續兩階段考驗，中途不回血！', { variant: 'warn', durationMs: 4500 });
+      return;
+    case 'PALACE_SELECT':
+      persist();
+      render();
+      return;
+    case 'ADVANCE_YEAR':
+      doAdvanceYear();
+      return;
   }
-  game.phase = 'EVENT_SELECT';
-  drawAndRender();
-  render();
 }
 
 function handleChoice(choice: EventChoice): void {
@@ -285,7 +319,6 @@ function handleFreeAction(text: string): void {
     const prompt = buildEventPrompt(game!, game!.currentEvent!.title, game!.currentEvent!.body, text);
     const result = await adjudicateEvent(prompt, settings);
     if (!result.ok) {
-      // 無縫降級：提示並保留本地劇本（不消耗事件）
       showToast(result.message, { variant: 'warn', durationMs: 6000 });
       return;
     }
@@ -307,7 +340,40 @@ function handleFreeAction(text: string): void {
 
 function handleBeginYear(): void {
   if (!game) return;
-  drawAndRender();
+  beginYear(game);
+  persist();
+  render();
+}
+
+function handleSelectPalace(node: PalaceNode): void {
+  if (!game) return;
+  const result = selectPalaceNode(game, node.id);
+  if (result === 'INVALID') return;
+  if (result === 'BOSS') {
+    sfxBossWarning();
+    showToast('終局【本命化忌三連劫】正式降臨！', { variant: 'warn', durationMs: 4500 });
+  } else if (result === 'MARKET') {
+    showToast(node.isDualStar ? '雙星同宮星市！進場額外獲得資金 +25。' : '歡迎光臨流年星市！', { variant: 'success', durationMs: 3000 });
+  } else if (game.relicState?.activeDelayedSource) {
+    showToast(`宿命迴響觸發：源自 ${game.relicState.activeDelayedSource}`, { variant: 'warn', durationMs: 3600 });
+  }
+  persist();
+  render();
+}
+
+function handleLeaveMarket(): void {
+  if (!game) return;
+  const next = closeStarMarket(game);
+  if (next === 'ADVANCE_YEAR') {
+    // 強制星市關閉後，若尚未完成第 4 年小限試煉，立即觸發
+    if (game.currentYearIndex === 3 && !game.flags.includes('mid-boss-y4-done')) {
+      proceedAfterResolution();
+      return;
+    }
+    doAdvanceYear();
+    return;
+  }
+  persist();
   render();
 }
 
@@ -327,6 +393,7 @@ function render(): void {
     const g = game;
     renderStage(main, g, aiEnabled, {
       onBeginYear: handleBeginYear,
+      onSelectPalace: handleSelectPalace,
       onChoice: handleChoice,
       onFreeAction: handleFreeAction,
       onReroll: () => {
@@ -362,10 +429,28 @@ function render(): void {
         persist();
         render();
         showToast(
-          blind ? '盲測模式開啟：隱藏幾成把握與算式，大成功門檻放寬 +12%。' : '已恢復一般檢定顯示。',
+          blind ? '盲測模式開啟：隱藏勝率百分比與算式，大成功門檻放寬 +12%。' : '已恢復一般檢定顯示。',
           { variant: blind ? 'success' : 'info', durationMs: 2400 }
         );
       },
+      onSetFateWager: (wagerType: FateWagerType, vitalityTarget?: 'HP' | 'SAN') => {
+        const res = setFateWager(g, wagerType, vitalityTarget);
+        persist();
+        render();
+        if (!res.ok) showToast(res.message, { variant: 'warn', durationMs: 2600 });
+      },
+      onActivateNatalSkill: () => {
+        const res = activateNatalSkill(g);
+        if (res.ok) sfxActiveSkill();
+        persist();
+        render();
+        showToast(res.message, { variant: res.ok ? 'success' : 'warn', durationMs: 3600 });
+      },
+      onMarketMutated: () => {
+        persist();
+        render();
+      },
+      onLeaveMarket: handleLeaveMarket,
       onOpenCodex: () => openCodex(false)
     });
     return;
@@ -380,6 +465,13 @@ function render(): void {
       clearSaveOnPlayerChoice();
       unlockEnding(ending.id);
       unlockRelics(g.relicIds);
+      const isEarlyEnding = Boolean(ending.condition.earlyTrigger);
+      if (!isEarlyEnding) {
+        const newMax = unlockNextAscension(g.ascensionLevel ?? 0);
+        if (newMax > (g.ascensionLevel ?? 0)) {
+          showToast(`解鎖全新難度：天劫 ${newMax}！`, { variant: 'success', durationMs: 4800 });
+        }
+      }
       recordCompletedRun({
         runId: `run-${Date.now()}-${Math.floor(Math.random() * 1e6)}`,
         finishedAt: new Date().toISOString(),
@@ -390,7 +482,9 @@ function render(): void {
         rank: ending.rank,
         finalCash: Math.round(g.resources.CASH),
         finalRep: Math.round(g.resources.REP),
-        lifePalaceStars: g.profile.lifePalaceStars
+        lifePalaceStars: g.profile.lifePalaceStars,
+        ascensionLevel: g.ascensionLevel ?? 0,
+        bossConquered: g.flags.includes('karma_boss_conquered')
       });
       playEndingFanfare(ending.rank);
     }

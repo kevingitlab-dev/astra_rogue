@@ -163,3 +163,62 @@ export function playEndingFanfare(rank: string): void {
     seq.forEach((f, i) => tone(c, 'triangle', f, t + i * 0.28, i === seq.length - 1 ? 0.7 : 0.3, 0.2));
   }
 }
+
+/** v2.0：清脆玉石落盤聲（點擊星盤宮位）。 */
+export function sfxPalaceSelect(): void {
+  if (isMuted()) return;
+  const c = getContext(); if (!c) return;
+  const t = now(c);
+  tone(c, 'sine', 980, t, 0.14, 0.16);
+  tone(c, 'sine', 1480, t + 0.015, 0.2, 0.11);
+}
+
+/** v2.0：低頻金屬撥弦聲（切換天機介入加注）。 */
+export function sfxWagerToggle(): void {
+  if (isMuted()) return;
+  const c = getContext(); if (!c) return;
+  const t = now(c);
+  const osc = c.createOscillator();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(175, t);
+  osc.frequency.exponentialRampToValueAtTime(115, t + 0.18);
+  const filter = c.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 620;
+  const g = envGain(c, 0.22, t, 0.008, 0.2);
+  osc.connect(filter).connect(g);
+  osc.start(t);
+  osc.stop(t + 0.24);
+}
+
+/** v2.0：古銅錢清響（星市購買／出售）。 */
+export function sfxMarketBuy(): void {
+  if (isMuted()) return;
+  const c = getContext(); if (!c) return;
+  const t = now(c);
+  tone(c, 'sine', 2150, t, 0.11, 0.12);
+  tone(c, 'sine', 3220, t + 0.055, 0.22, 0.1);
+}
+
+/** v2.0：和弦共鳴升頻音（施放本命主動技）。 */
+export function sfxActiveSkill(): void {
+  if (isMuted()) return;
+  const c = getContext(); if (!c) return;
+  const t = now(c);
+  const chord: Array<[number, number]> = [[330, 440], [440, 554.37], [659.25, 880]];
+  chord.forEach(([startF, endF], i) => {
+    tone(c, 'triangle', startF, t + i * 0.035, 0.42, 0.14, endF);
+  });
+}
+
+/** v2.0：低沉鼓點雙擊（進入第 4 年小限或第 10 年大劫）。 */
+export function sfxBossWarning(): void {
+  if (isMuted()) return;
+  const c = getContext(); if (!c) return;
+  const t = now(c);
+  tone(c, 'sine', 115, t, 0.22, 0.3, 42);
+  tone(c, 'triangle', 76, t, 0.14, 0.18, 38);
+  tone(c, 'sine', 115, t + 0.18, 0.28, 0.34, 42);
+  tone(c, 'triangle', 76, t + 0.18, 0.16, 0.2, 38);
+}
+

@@ -35,8 +35,33 @@ export function renderEnding(container: HTMLElement, state: GameState, ending: E
   const subtitle = el('div', 'ending-subtitle', ending.subtitle);
   const narrative = el('p', 'ending-narrative', ending.narrative);
   const quote = el('blockquote', 'ending-quote', `「${ending.snarkyQuote}」`);
-  reveal.append(kicker, rank, title, subtitle, narrative, quote);
+  reveal.append(kicker, rank, title, subtitle);
+  if (state.flags.includes('karma_boss_conquered')) {
+    const seal = el('div', 'boss-conquered-seal', '逆天改命・三劫全勝');
+    reveal.appendChild(seal);
+  } else if (state.flags.includes('karma_boss_faltered')) {
+    const warn = el('div', 'boss-faltered-badge', '劫數重創・評級降階');
+    reveal.appendChild(warn);
+  }
+  reveal.append(narrative, quote);
   section.appendChild(reveal);
+
+  // v2.0 戰役數據摘要
+  const metrics = state.runMetrics;
+  const statsBar = el('div', 'ending-metrics no-print');
+  const items: Array<[string, string]> = [
+    ['天劫層級', `天劫 ${state.ascensionLevel ?? 0}`],
+    ['化忌破關', `${metrics?.karmaNodesCleared ?? 0} 次`],
+    ['確定性抉擇', `${metrics?.deterministicChoicesTaken ?? 0} 次`],
+    ['重抽天機', `${metrics?.totalRerollsUsed ?? 0} 次`],
+    ['總消費資金', `${metrics?.totalCashSpent ?? 0}${state.currencyUnit}`]
+  ];
+  for (const [label, val] of items) {
+    const pill = el('div', 'ending-metric-pill');
+    pill.append(el('span', 'ending-metric-label', label), el('strong', 'ending-metric-value', val));
+    statsBar.appendChild(pill);
+  }
+  section.appendChild(statsBar);
 
   // 印出用的編年史（僅 @media print 可見）
   const printChronicle = el('div', 'print-only print-chronicle');
